@@ -1,6 +1,6 @@
 {
   "title": "完整 Agent Harness",
-  "intro": "跟一次完整回合追踪模型请求、工具执行和结果提交，看前 19 章如何共用一个 Runner。",
+  "intro": "跟踪完整 Harness 的一次回合与关闭过程，核对动态提示、权限、事件和 MCP 如何共用 Runner。",
   "steps": [
     [
       "装配运行资源",
@@ -14,8 +14,8 @@
     ],
     [
       "执行并回填",
-      "工具走权限与 Hook，逐条以调用 ID 对应结果。",
-      "policy → tool → paired result"
+      "准备调用后触发 PreToolUse，再检查权限。执行结果经 PostToolUse 处理，最后按调用 ID 回填。",
+      "PreToolUse → policy → tool → PostToolUse → result"
     ],
     [
       "收尾与关闭",
