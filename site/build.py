@@ -180,7 +180,7 @@ def chapter(number, guide, article, guides, published):
 <p class="chapter-lead">{escape(guide["intro"])}</p>
 <div class="hero-links">
 <a class="primary" href="#walkthrough">看案例 <span aria-hidden="true">↓</span></a>
-<a href="#article">跳到正文</a>
+<a href="#从一个测试开始">跑离线实验</a>
 <a href="{REPO}/tree/master/code/chapters/ch{number:02}">配套代码 ↗</a>
 <a href="{article_url(article)}">Markdown 原文 ↗</a>
 </div>

@@ -97,13 +97,26 @@ code/
 ### 1. 准备环境
 
 - Windows 11 示例命令统一使用 PowerShell。
-- Node.js `>=20.12`。
+- 建议使用 Node.js 24 LTS。锁定的测试依赖要求较新的 Node.js。可在 [Node.js 发布页](https://nodejs.org/en/about/previous-releases) 查看受支持版本。
 - 在 `code/` 中安装依赖：
 
 ```powershell
-Set-Location '.\code'
+$TutorialCode = (Resolve-Path './code').Path
+Set-Location $TutorialCode
 npm ci
 ```
+
+### 2. 先跑离线实验
+
+每章的「从一个测试开始」都有输入、预期结果、测试片段和实现链接。在同一个 PowerShell 窗口里，可反复使用上一步设置的绝对路径变量 `$TutorialCode`。开新窗口时，从仓库根目录重新设置该变量。
+
+```powershell
+npm exec -- vitest run chapters/ch01/tests/ch01-loop.test.ts
+```
+
+测试使用模型和命令运行器替身，可以直接观察第二次模型请求如何带回工具输出。要实际调用模型时，再配置 `.env`。
+
+### 3. 运行单章
 
 真实模型运行需要配置 `.env`。先复制模板，再填写四个变量：
 
@@ -122,8 +135,6 @@ OPENAI_FALLBACK_MODEL=
 
 离线测试会注入模型和其他外部边界，不要求密钥或网络。没有凭据时，优先运行测试、类型检查和构建，不要把真实 OpenAI smoke test 当作必需门禁。
 
-### 2. 运行单章
-
 每章都有固定 npm script。下面从第 1 章和第 20 章举例：
 
 ```powershell
@@ -137,7 +148,7 @@ npm run ch20 -- --prompt "验证完整 Harness 的动态上下文、MCP 边界�
 npm run agent-tutorial -- run --chapter 12 --prompt "建立 schema、endpoints、tests 和 docs 的任务依赖"
 ```
 
-### 3. 验证实现
+### 4. 验证实现
 
 从 `code/` 执行：
 
