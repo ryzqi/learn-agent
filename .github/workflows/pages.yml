@@ -1,0 +1,35 @@
+name: GitHub Pages
+
+on:
+  push:
+    branches: [master]
+    paths: ['*.md', 'site/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - name: Install Pandoc
+        run: sudo apt-get update && sudo apt-get install --yes pandoc
+      - name: Build static tutorials
+        run: python3 site/build.py "$RUNNER_TEMP/learn-agent"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/learn-agent
+      - uses: actions/deploy-pages@v4
+        id: deployment

@@ -2,6 +2,8 @@
 
 一套从零搭建生产级 AI Agent Harness 的 20 章中文教程。
 
+[在线可视化阅读](https://ryzqi.github.io/learn-agent/) · [第 1 章 Agent Loop](https://ryzqi.github.io/learn-agent/ch01.html)
+
 本教程不把 Agent 简化成“调用一次模型 API”。它从最小的 Agent Loop 开始，逐章补齐工具、文件、权限、Hook、计划、上下文、记忆、可靠性、任务调度、多 Agent 协作、Worktree 隔离和 MCP，最后把全部能力接回同一个完整 Harness。每章都有一篇文章和一份可运行的 TypeScript 快照，读者可以边读边运行、边测试边理解设计边界。
 
 ## 这套教程解决什么问题
