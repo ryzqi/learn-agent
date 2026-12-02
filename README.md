@@ -173,6 +173,18 @@ npm run verify:snapshot-drift
 
 两份参考项目关注点不同：前者提供更宽的 Agent 原理、上下文、记忆、工具和多 Agent 视野；后者深入 Claude Code 风格 Harness 的内部机制。本教程把两种视角收敛为一条可运行的 20 章工程路线。
 
+## 构建可视化阅读网站
+
+安装 Python 3.9+ 和 Pandoc 后，在仓库根目录运行以下命令。在浏览器打开 `http://localhost:8000` 即可阅读。
+
+```powershell
+python site/build.py .site-preview
+python -m http.server 8000 --directory .site-preview
+```
+
+章节正文由根目录的 Markdown 构建，案例和自测位于 [`site/chapters/`](./site/chapters/)。
+GitHub Pages 的发布源设为 **GitHub Actions** 后，推送网站相关更改到 `master` 会触发部署，也可在 [GitHub Pages 工作流](https://github.com/ryzqi/learn-agent/actions/workflows/pages.yml) 手动运行。
+
 ## 讨论与反馈
 
 欢迎在 [LINUX DO](https://linux.do/) 讨论阅读疑问、架构取舍、运行问题和改进建议。发帖前请遵守社区规则；本 README 只提供讨论入口，不代替社区规范。

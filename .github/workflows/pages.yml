@@ -23,7 +23,6 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
       - name: Install Pandoc
         run: sudo apt-get update && sudo apt-get install --yes pandoc
       - name: Build static tutorials
@@ -31,5 +30,6 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ${{ runner.temp }}/learn-agent
+      - uses: actions/configure-pages@v5
       - uses: actions/deploy-pages@v4
         id: deployment

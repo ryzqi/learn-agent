@@ -54,7 +54,7 @@ def chapter_url(number):
 
 def render_article(article, published):
     document = json.loads(subprocess.check_output(
-        ["pandoc", "--from=gfm-raw_html", "--to=json", str(article)], text=True
+        ["pandoc", "--from=gfm-raw_html", "--to=json", str(article)], encoding="utf-8"
     ))
     outline = []
 
@@ -96,7 +96,7 @@ def render_article(article, published):
     visit(document["blocks"])
     html = subprocess.check_output(
         ["pandoc", "--from=json", "--to=html5", "--wrap=none"],
-        input=json.dumps(document), text=True
+        input=json.dumps(document), encoding="utf-8"
     )
     return html, outline
 
@@ -211,7 +211,7 @@ def main():
     articles = {int(path.name.split(".", 1)[0]): path for path in ROOT.glob("[0-9]*.md")}
     guides = {int(path.stem): json.loads(path.read_text(encoding="utf-8"))
               for path in (SITE / "chapters").glob("*.json")}
-    if set(guides) != set(range(1, len(guides) + 1)) or not set(guides) <= articles.keys():
+    if not guides or set(guides) != set(range(1, len(guides) + 1)) or not set(guides) <= articles.keys():
         raise ValueError("Visual guides must match consecutive source chapters starting at 01.")
     published = {articles[number].name: number for number in guides}
 
