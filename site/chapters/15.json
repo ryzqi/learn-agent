@@ -1,6 +1,6 @@
 {
   "title": "Teammate 与 Mailbox",
-  "intro": "跟着 Lead 与 writer 往返消息，理解持久队友、Inbox 投递与事件回合。",
+  "intro": "跟着 Lead 和队友完成一次消息往返，理解消息如何落盘、进入事件回合并得到确认。",
   "steps": [
     [
       "启动队友",
