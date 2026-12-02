@@ -1,0 +1,30 @@
+{
+  "title": "完整 Agent Harness",
+  "intro": "跟一次完整回合追踪模型请求、工具执行和结果提交，看前 19 章如何共用一个 Runner。",
+  "steps": [
+    [
+      "装配运行资源",
+      "组合根装配共享边界与章节 profile，交给统一 Runner。",
+      "bootstrap → AgentRunner"
+    ],
+    [
+      "准备本轮请求",
+      "构造动态提示及预算内请求窗口，同时取得固定工具快照。",
+      "dynamic prompt + registry snapshot"
+    ],
+    [
+      "执行并回填",
+      "工具走权限与 Hook，逐条以调用 ID 对应结果。",
+      "policy → tool → paired result"
+    ],
+    [
+      "收尾与关闭",
+      "文本、事件走各自入口收敛，关闭时统一清理运行资源。",
+      "turn result → runtime shutdown"
+    ]
+  ],
+  "quiz": [
+    "本轮连接了 MCP 服务，模型在什么时候看到新工具？",
+    "后续模型轮次重新取得快照时。本轮的工具定义与执行共用原来的快照。"
+  ]
+}
