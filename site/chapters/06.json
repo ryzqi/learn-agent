@@ -1,0 +1,30 @@
+{
+  "title": "子 Agent",
+  "intro": "把一段独立检查交给子 Agent，观察父会话、子会话和执行权限之间的边界。",
+  "steps": [
+    [
+      "定义委派",
+      "父 Agent 提出独立的子任务并校验输入。",
+      "task → SubagentTool"
+    ],
+    [
+      "隔离历史",
+      "子 Agent 使用自己的消息历史与中间轨迹。",
+      "parent history / child history"
+    ],
+    [
+      "约束运行",
+      "子运行受既有权限及轮次上限约束，并禁止递归委派。",
+      "bounded turns"
+    ],
+    [
+      "汇总结果",
+      "子任务的返回作为一条工具结果回到父循环。",
+      "child result → parent tool message"
+    ]
+  ],
+  "quiz": [
+    "子 Agent 的权限会因为历史独立而自动放宽吗？",
+    "不会。既有工具权限与工作区边界仍然有效。"
+  ]
+}
