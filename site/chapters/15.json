@@ -1,0 +1,30 @@
+{
+  "title": "Teammate 与 Mailbox",
+  "intro": "跟着 Lead 与 writer 往返消息，理解持久队友、Inbox 投递与事件回合。",
+  "steps": [
+    [
+      "启动队友",
+      "创建由运行时管理的持久队友及其独立历史。",
+      "Lead → writer"
+    ],
+    [
+      "写入消息",
+      "向目标 Mailbox 发送消息，文件队列保存投递状态。",
+      "send_message → inbox"
+    ],
+    [
+      "按序交付",
+      "收件者按 FIFO 获取消息，坏消息单独隔离。",
+      "FIFO → inbox context"
+    ],
+    [
+      "唤醒 Lead",
+      "writer 回复后，CLI 可以把唤醒交给 Runner。",
+      "mailbox wakeup → runEvents()"
+    ]
+  ],
+  "quiz": [
+    "队友回复需要引用 Lead 上一轮的工具调用 ID 吗？",
+    "不需要。Mailbox 消息是经 Inbox 投递的独立事件。"
+  ]
+}
