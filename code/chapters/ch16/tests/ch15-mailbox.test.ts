@@ -1,8 +1,8 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { lstat, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
 import { FileMailboxStore } from "../src/adapters/mailbox-json.js";
 import {
@@ -11,6 +11,13 @@ import {
   MailboxStorageError,
   canonicalAgentName,
 } from "../src/features/mailbox.js";
+
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const fs = await importOriginal<typeof import("node:fs/promises")>();
+  return { ...fs, lstat: vi.fn(fs.lstat) };
+});
+const realLstat = (await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises"))
+  .lstat;
 
 const IDS = [
   "00000000-0000-4000-8000-000000000701",
@@ -40,6 +47,30 @@ function messagePath(root: string, recipient: string, state: string, id: string)
 }
 
 describe("chapter 15 mailbox", () => {
+  test("claims normally when another process releases the lock during inspection", async () => {
+    const root = await mkdtemp(join(tmpdir(), "agent-tutorial-mailbox-unlock-"));
+    try {
+      const mailbox = createStore(root, [IDS[0]]);
+      const sent = await mailbox.send("lead", "writer", "待办", MailboxMessageKind.Task);
+      const lock = join(await realpath(root), ".agent_tutorial", ".mailboxes.lock");
+      await mkdir(lock);
+      let released = false;
+      vi.mocked(lstat).mockImplementation(async (path, options) => {
+        const resolved = await realLstat(path, options);
+        if (path === lock && !released) {
+          await rm(lock, { recursive: true });
+          released = true;
+        }
+        return resolved;
+      });
+      await expect(mailbox.claim("writer")).resolves.toEqual(sent);
+      expect(released).toBe(true);
+    } finally {
+      vi.mocked(lstat).mockImplementation(realLstat);
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   test("validates safe teammate names", () => {
     expect(canonicalAgentName("writer-2")).toBe("writer-2");
     for (const value of ["Lead", "../lead", "lead/other", "nul", "trailing.", "two_words"]) {

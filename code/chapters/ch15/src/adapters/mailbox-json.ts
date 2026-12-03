@@ -281,8 +281,13 @@ export class FileMailboxStore implements MailboxStore {
         await validateDirectory(workspace, root, "Mailbox root");
       }
       const lock = join(stateRoot, ".mailboxes.lock");
-      if ((await pathExists(lock)) && (await lstat(lock)).isSymbolicLink()) {
-        throw new MailboxStorageError("Mailbox lock path must not be a symbolic link");
+      // 锁目录可能被另一个正常持有者释放；一次 lstat 区分无锁与非法链接。
+      try {
+        if ((await lstat(lock)).isSymbolicLink()) {
+          throw new MailboxStorageError("Mailbox lock path must not be a symbolic link");
+        }
+      } catch (error) {
+        if (!isNodeError(error, "ENOENT")) throw error;
       }
       return Object.freeze({ workspace, stateRoot, root, lock });
     } catch (error) {
