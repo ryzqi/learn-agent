@@ -62,7 +62,7 @@
     "verify:snapshot-drift": "node scripts/verify-snapshot-drift.mjs"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.30.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "ajv": "^8.20.0",
     "cron-parser": "5.6.2",
     "dotenv": "17.2.3",
@@ -70,7 +70,7 @@
     "proper-lockfile": "4.1.2",
     "sql.js": "1.14.1",
     "yaml": "2.9.0",
-    "zod": "4.4.3"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.6",
@@ -79,6 +79,6 @@
     "@types/sql.js": "1.4.11",
     "tsx": "4.23.1",
     "typescript": "7.0.2",
-    "vitest": "4.1.10"
+    "vitest": "4.1.12"
   }
 }

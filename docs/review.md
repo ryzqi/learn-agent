@@ -45,3 +45,7 @@
 - 源码 CLI 和本地 MCP/SQLite 子进程用 `node --import tsx` 加载 TypeScript，避免为纯脚本运行另外打开 tsx CLI 的调试通信套接字。
 - 记忆文件回滚测试直接模拟目标 manifest 的一次替换失败。POSIX 下，把文件权限设成只读并不会普遍阻止目录内的重命名，不能把 `chmod` 当成跨平台故障开关。
 - 空闲 Linux 环境不具备 `powershell.exe`。真正启动 Windows PowerShell 的三个测试明确限定在 Windows，工具替身和其余集成测试仍在各平台运行。
+
+### 依赖安全复核
+
+发布检查发现旧锁文件存在依赖告警。本轮更新到 MCP SDK 1.32.2、Zod 4.6.7、Vitest 4.1.12 及兼容的传递依赖，未跨大版本。重新安装后，`npm audit` 报告 0 项告警；这是当前依赖审计结果，不等于生产安全验收。SDK 1.32.2 的 `LATEST_PROTOCOL_VERSION` 仍为 `2025-11-25`，本地 stdio 实验没有迁移协议。
