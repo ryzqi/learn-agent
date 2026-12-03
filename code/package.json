@@ -5,15 +5,17 @@
   "type": "module",
   "private": true,
   "engines": {
-    "node": ">=20.12"
+    "node": "^22.13.0 || >=24.0.0"
   },
   "bin": {
     "agent-tutorial": "./dist/ch20/src/cli.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "demo": "node scripts/tutorial-demo.mjs",
     "agent-tutorial": "tsx chapters/ch20/src/cli.ts",
     "ch01": "tsx chapters/ch01/src/chapters/ch01.ts",
+    "demo:ch01": "node --import tsx chapters/ch01/src/examples/print-loop-trace.ts",
     "ch02": "tsx chapters/ch02/src/chapters/ch02.ts",
     "ch03": "tsx chapters/ch03/src/chapters/ch03.ts",
     "ch04": "tsx chapters/ch04/src/chapters/ch04.ts",

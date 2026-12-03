@@ -154,9 +154,19 @@ describe("P17 SQLite task store", () => {
       );
       const replacement = await store.claimNext("bob");
       expect(replacement?.claimToken).toBe(TOKENS[1]);
+      if (replacement === undefined) throw new Error("replacement claim missing");
       await expect(store.completeTask(task.id, "alice", first.claimToken)).rejects.toBeInstanceOf(
         TaskClaimError,
       );
+      expect(await store.getTask(task.id)).toMatchObject({
+        owner: "bob",
+        status: TaskStatus.IN_PROGRESS,
+      });
+      await expect(
+        store.completeTask(task.id, "bob", replacement.claimToken),
+      ).resolves.toMatchObject({
+        task: { owner: "bob", status: TaskStatus.COMPLETED },
+      });
     } finally {
       await rm(root, { recursive: true, force: true });
     }

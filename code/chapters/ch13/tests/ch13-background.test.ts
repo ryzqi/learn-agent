@@ -159,6 +159,9 @@ class CoordinatingModel implements ModelClient {
       const latest = request.messages.at(-1);
       expect(latest?.role).toBe("user");
       expect(latest?.content).toContain('"kind":"background_job"');
+      expect(latest?.content).toContain(`"job_id":"${JOB_ID}"`);
+      expect(latest?.content).toContain('"status":"completed"');
+      expect(latest?.content).toContain("slow complete");
       this.release();
       return { message: assistantMessage("all done"), finishReason: "stop" };
     }

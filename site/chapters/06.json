@@ -1,0 +1,66 @@
+{
+  "title": "子 Agent",
+  "intro": "把一次写文件委派给子 Agent，观察独立上下文、权限门和父会话里的结果。",
+  "actors": {
+    "parent": "父 Agent",
+    "child": "子 Agent",
+    "policy": "权限",
+    "file": "文件"
+  },
+  "flow": [
+    [
+      "parent",
+      "child",
+      "父 Agent → 子 Agent"
+    ],
+    [
+      "child",
+      "policy",
+      "子 Agent → 权限"
+    ],
+    [
+      "policy",
+      "file",
+      "权限 → 文件"
+    ],
+    [
+      "child",
+      "parent",
+      "子 Agent → 父 Agent"
+    ]
+  ],
+  "steps": [
+    [
+      "交付子任务",
+      "父 Agent 用 task 交代写 child.txt，运行时以独立历史发起子任务。",
+      "parent-task"
+    ],
+    [
+      "检查写入",
+      "子 Agent 调用 write_file，仍需走原有权限判断和审批。",
+      "child-write → approve"
+    ],
+    [
+      "执行获准操作",
+      "在临时工作区写入固定内容，不写真实项目文件。",
+      "child.txt = child evidence"
+    ],
+    [
+      "传回结论",
+      "父 Agent 收到 child conclusion，不接收子会话里的写调用。",
+      "parent-task → child conclusion"
+    ]
+  ],
+  "quiz": [
+    "独立历史意味着拥有独立或更高的系统权限吗？",
+    "不意味着。文件范围和审批仍由现有运行时执行。"
+  ],
+  "lab": {
+    "test": "chapters/ch06/tests/ch06-subagents.test.ts",
+    "filter": "P06 isolates child trajectory",
+    "observe": [
+      "临时工作区的 child.txt 内容是 child evidence；仅 write_file 需要批准。",
+      "父会话只收到 child conclusion，子 Agent 的工具清单不含 task。"
+    ]
+  }
+}

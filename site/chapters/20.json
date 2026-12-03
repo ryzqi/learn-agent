@@ -1,0 +1,77 @@
+{
+  "title": "完整 Agent Harness",
+  "intro": "跟着完整 Harness 从一次用户请求走到关闭，检查动态上下文、权限和资源释放是否同时正确。",
+  "actors": {
+    "runner": "运行时",
+    "model": "模型",
+    "mcp": "MCP",
+    "policy": "本地权限",
+    "resources": "运行资源"
+  },
+  "flow": [
+    [
+      "runner",
+      "model",
+      "运行时 → 模型"
+    ],
+    [
+      "runner",
+      "mcp",
+      "运行时 → MCP"
+    ],
+    [
+      "runner",
+      "policy",
+      "运行时 → 本地权限"
+    ],
+    [
+      "runner",
+      "model",
+      "运行时 → 模型"
+    ],
+    [
+      "runner",
+      "resources",
+      "运行时 → 运行资源"
+    ]
+  ],
+  "steps": [
+    [
+      "装配并发出首轮请求",
+      "P20 装配同一个 Runner；首轮提示包含 Skill 与记忆，但还没有已连接的 MCP 工具。",
+      "runtime_status · mcp_connections: []"
+    ],
+    [
+      "连接成功",
+      "模型提出连接 fake 服务，运行时向注册表发布它提供的查询工具。",
+      "connect-p20 → fake"
+    ],
+    [
+      "本地权限仍拦截写入",
+      "同一条回复请求向工作区之外写文件，本地权限拒绝，目标文件未写入。",
+      "escape-p20 → permission_denied"
+    ],
+    [
+      "新快照和两个回填",
+      "第 2 次主请求看到 mcp__fake__lookup，连接与拒绝的结果各自按原 ID 回填。",
+      "P20 full harness verified"
+    ],
+    [
+      "关闭运行资源",
+      "运行时按照顺序关闭拥有的资源；重复请求关闭不会增加资源释放次数。",
+      "mcp → teammate → cron → supervisor"
+    ]
+  ],
+  "lab": {
+    "test": "chapters/ch20/tests/ch20-full-harness.test.ts",
+    "filter": "combines dynamic context, MCP policy, pairing, and resource ownership",
+    "observe": [
+      "MCP 新工具在第二次主请求出现，越界写入仍被拒绝。",
+      "关闭顺序是 MCP、队友、Cron、后台监督器；重复关闭不增加调用。"
+    ]
+  },
+  "quiz": [
+    "连接了 MCP 后，同轮的本地权限会被改变吗？",
+    "不会。新工具进下一轮快照；本地工具仍按原权限边界执行。"
+  ]
+}

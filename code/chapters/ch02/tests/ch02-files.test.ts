@@ -6,12 +6,12 @@ import { describe, expect, test } from "vitest";
 
 import { NodeWorkspaceFileSystem } from "../src/adapters/filesystem.js";
 import { buildAgent } from "../src/bootstrap.js";
+import type { WorkspaceFileSystem } from "../src/core/filesystem.js";
 import {
   FileNotFoundError,
   FileSystemOperationError,
   InvalidFilePathError,
 } from "../src/core/filesystem.js";
-import type { WorkspaceFileSystem } from "../src/core/filesystem.js";
 import { assistantMessage, toolCall, validateToolPairing } from "../src/core/messages.js";
 import type { ModelReply } from "../src/core/model.js";
 import { P02 } from "../src/core/profiles.js";
@@ -229,6 +229,22 @@ describe("chapter 2 file tools", () => {
       expect(editResult).toMatchObject({ isError: false, content: "Edited nested/note.txt" });
       expect(readResult.content).toBe("gamma\n... (1 more lines)");
       expect(globResult.content).toBe("nested/note.txt");
+      // 预览有截断提示；找不到旧文本时，精确编辑不应覆盖文件。
+      const missingMatch = registry.prepare(
+        toolCall(
+          "edit-miss",
+          "edit_file",
+          JSON.stringify({
+            path: "nested/note.txt",
+            old_text: "missing",
+            new_text: "replacement",
+          }),
+        ),
+      );
+      await expect(registry.invoke(missingMatch, context)).resolves.toMatchObject({
+        isError: true,
+        errorCode: "text_not_found",
+      });
       await expect(readFile(join(workspace, "nested/note.txt"), "utf8")).resolves.toBe(
         "gamma\nbeta\n",
       );

@@ -1,0 +1,76 @@
+{
+  "title": "工具与文件",
+  "intro": "同一个循环，多四种文件工具：写入笔记、精确修改、只读首行，再找出路径。",
+  "actors": {
+    "registry": "工具注册表",
+    "files": "文件工具",
+    "disk": "工作区",
+    "caller": "调用方"
+  },
+  "flow": [
+    [
+      "registry",
+      "files",
+      "工具注册表 → 文件工具"
+    ],
+    [
+      "files",
+      "disk",
+      "文件工具 → 工作区"
+    ],
+    [
+      "files",
+      "caller",
+      "文件工具 → 调用方"
+    ],
+    [
+      "files",
+      "caller",
+      "文件工具 → 调用方"
+    ],
+    [
+      "files",
+      "caller",
+      "文件工具 → 调用方"
+    ]
+  ],
+  "steps": [
+    [
+      "写入两行笔记",
+      "注册表验证 write_file 的参数后分发，工具在工作区写入 alpha 和 beta 两行。",
+      "Wrote 11 UTF-8 bytes to nested/note.txt"
+    ],
+    [
+      "精确替换首处匹配",
+      "edit_file 在现有笔记中找到第一个 alpha，只把它改成 gamma。",
+      "alpha → gamma"
+    ],
+    [
+      "只读第一行",
+      "limit: 1 让调用方看到 gamma，并提示还有一行。磁盘文件没有被截断。",
+      "gamma · ... (1 more lines)"
+    ],
+    [
+      "查找笔记位置",
+      "glob 返回符合模式的工作区相对路径，不会把文件正文读出来。",
+      "**/*.txt → nested/note.txt"
+    ],
+    [
+      "试一次找不到的替换",
+      "旧文本 missing 不在文件里，工具拒绝修改。磁盘仍保留 gamma 和 beta 两行。",
+      "text_not_found"
+    ]
+  ],
+  "quiz": [
+    "read_file 只返回了第一行，第二行去哪了？",
+    "仍在磁盘上。limit 约束的是工具返回的预览，不会修改文件。"
+  ],
+  "lab": {
+    "test": "chapters/ch02/tests/ch02-files.test.ts",
+    "filter": "runs write, edit, read, and glob through the registry",
+    "observe": [
+      "写入返回 11 UTF-8 bytes，精确编辑之后限量读取返回 gamma 和截断提示。",
+      "glob 返回 nested/note.txt；找不到旧文本时返回 text_not_found，磁盘两行仍完好。"
+    ]
+  }
+}

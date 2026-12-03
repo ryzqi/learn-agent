@@ -1,0 +1,76 @@
+{
+  "title": "动态上下文",
+  "intro": "比较两轮模型请求：系统消息保持不变，新增的是一对工具调用和错误结果。",
+  "actors": {
+    "workspace": "工作环境",
+    "render": "提示渲染器",
+    "runtime": "运行时",
+    "model": "模型"
+  },
+  "flow": [
+    [
+      "workspace",
+      "render",
+      "工作环境 → 提示渲染器"
+    ],
+    [
+      "render",
+      "runtime",
+      "提示渲染器 → 运行时"
+    ],
+    [
+      "runtime",
+      "model",
+      "运行时 → 模型"
+    ],
+    [
+      "model",
+      "runtime",
+      "模型 → 运行时"
+    ],
+    [
+      "runtime",
+      "model",
+      "运行时 → 模型"
+    ]
+  ],
+  "steps": [
+    [
+      "准备本轮信息",
+      "工作区有 TypeScript Skill，记忆选择器选中了数据库约定。只展示 Skill 的简介。",
+      "TypeScript conventions"
+    ],
+    [
+      "按固定顺序组装",
+      "一个 Provider 把运行态交给渲染器，用固定顺序生成系统消息。",
+      "identity → tools → workspace → skills → memory"
+    ],
+    [
+      "发送第一轮主请求",
+      "系统消息和用户请求、真实工具定义一起送给主模型。提示文本本身不授予权限。",
+      "system + user + tools"
+    ],
+    [
+      "收到不存在的调用",
+      "替身模型请求未注册的工具。注册表不执行工具，返回带原编号的错误。",
+      "unknown-1 → unknown_tool"
+    ],
+    [
+      "比较第二轮主请求",
+      "系统消息不变，历史新增 assistant 和 tool，模型最后答复 done。",
+      "system + user + assistant + tool"
+    ]
+  ],
+  "quiz": [
+    "第二轮附加了工具结果，为什么系统消息没有改变？",
+    "身份、工具、工作区、Skill 和选中记忆都不变；工具结果进入历史而不是系统提示。"
+  ],
+  "lab": {
+    "test": "chapters/ch10/tests/ch10-prompt.test.ts",
+    "filter": "P10 injects selected memory",
+    "observe": [
+      "系统段按固定顺序合成，Skill 正文未加载。",
+      "第二轮系统消息相同，并且错误仍按 unknown-1 回填。"
+    ]
+  }
+}

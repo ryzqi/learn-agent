@@ -2,6 +2,8 @@
 
 一套从零搭建生产级 AI Agent Harness 的 20 章中文教程。
 
+[在线阅读与分步演示](https://ryzqi.github.io/learn-agent/) · [从第 1 章开始](https://ryzqi.github.io/learn-agent/ch01.html) · [逐章更新审查](./docs/review.md)
+
 本教程不把 Agent 简化成“调用一次模型 API”。它从最小的 Agent Loop 开始，逐章补齐工具、文件、权限、Hook、计划、上下文、记忆、可靠性、任务调度、多 Agent 协作、Worktree 隔离和 MCP，最后把全部能力接回同一个完整 Harness。每章都有一篇文章和一份可运行的 TypeScript 快照，读者可以边读边运行、边测试边理解设计边界。
 
 ## 这套教程解决什么问题
@@ -95,7 +97,8 @@ code/
 ### 1. 准备环境
 
 - Windows 11 示例命令统一使用 PowerShell。
-- Node.js `>=20.12`。
+- 建议使用 Node.js 24 LTS；若使用 Node.js 22，请选 22.13.0 或更高的 22.x 版本。旧版 Node.js 20 不满足当前锁定的 SDK 和测试依赖要求。
+- 第 18 章等涉及 Worktree 的本地练习需要 Git。真实 Windows PowerShell 工具和离线替身是不同的入口。
 - 在 `code/` 中安装依赖：
 
 ```powershell
@@ -103,7 +106,20 @@ Set-Location '.\code'
 npm ci
 ```
 
-真实模型运行需要配置 `.env`。先复制模板，再填写四个变量：
+### 2. 先看演示，再跑离线实验
+
+每章的原文、完整代码和排错都保留。第一次读，建议先用网页的「下一步」走完一遍，再在 `code/` 运行与它相同的场景：
+
+```powershell
+npm run demo -- 01
+npm run demo -- 02
+```
+
+命令最后的两位数是章节号，范围为 `01`–`20`。第 1 章打印调用和回填轨迹；第 2–20 章运行真实 TypeScript 实现上的确定性断言，测试通过后才显示预期观察。离线实验不需要 API Key，不调用真实模型或远端服务。
+
+### 3. 配置真实模型（可选）
+
+真实模型运行需要配置 `.env`。先复制模板，第 1–10 章填写前三个变量；第 11 章开始另需 `OPENAI_FALLBACK_MODEL`：
 
 ```powershell
 if (-not (Test-Path '.env')) {
@@ -120,7 +136,7 @@ OPENAI_FALLBACK_MODEL=
 
 离线测试会注入模型和其他外部边界，不要求密钥或网络。没有凭据时，优先运行测试、类型检查和构建，不要把真实 OpenAI smoke test 当作必需门禁。
 
-### 2. 运行单章
+### 4. 运行单章
 
 每章都有固定 npm script。下面从第 1 章和第 20 章举例：
 
@@ -135,7 +151,7 @@ npm run ch20 -- --prompt "验证完整 Harness 的动态上下文、MCP 边界�
 npm run agent-tutorial -- run --chapter 12 --prompt "建立 schema、endpoints、tests 和 docs 的任务依赖"
 ```
 
-### 3. 验证实现
+### 5. 验证实现
 
 从 `code/` 执行：
 

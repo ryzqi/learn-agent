@@ -1,0 +1,66 @@
+{
+  "title": "协作协议与计划审批",
+  "intro": "用一项写文件计划演示怎样匹配批准请求、拒绝错误收件人，以及识别已确认响应的重放。",
+  "actors": {
+    "alice": "Alice",
+    "lead": "Lead",
+    "store": "状态存储",
+    "validator": "校验器"
+  },
+  "flow": [
+    [
+      "alice",
+      "store",
+      "Alice → 状态存储"
+    ],
+    [
+      "lead",
+      "validator",
+      "Lead → 校验器"
+    ],
+    [
+      "validator",
+      "store",
+      "校验器 → 状态存储"
+    ],
+    [
+      "lead",
+      "store",
+      "Lead → 状态存储"
+    ]
+  ],
+  "steps": [
+    [
+      "登记计划",
+      "Alice 登记 write the file，目标是 Lead，状态暂时是 pending。",
+      "PlanApproval · requestId"
+    ],
+    [
+      "拒绝错投",
+      "批准响应的收件人错填 Bob，校验报错，原请求保持 pending。",
+      "ProtocolMismatchError"
+    ],
+    [
+      "保存审批结论",
+      "收件人正确且请求匹配，状态变成 approved，记录响应的消息 ID。",
+      "approved · response messageId"
+    ],
+    [
+      "确认重复响应",
+      "完全相同的响应可以重投；同一个响应 ID 换正文则报错。",
+      "replay → original resolution"
+    ]
+  ],
+  "quiz": [
+    "一条普通文本「批准」能解除计划门吗？",
+    "不能。计划门需要和登记请求匹配的类型化响应。"
+  ],
+  "lab": {
+    "test": "chapters/ch16/tests/ch16-protocol.test.ts",
+    "filter": "records before delivery, validates typed messages, and consumes a response once",
+    "observe": [
+      "把正确的响应收件人 Alice 换成 Bob 时，校验报 ProtocolMismatchError，请求仍为 Pending。",
+      "匹配的响应变更为 Approved，保持响应消息 ID；原样重投返回同一决议。"
+    ]
+  }
+}

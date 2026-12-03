@@ -52,9 +52,11 @@ describe("chapter 16 protocol store", () => {
       await expect(
         store.validateResponse({ ...response, recipient: "bob" }),
       ).rejects.toBeInstanceOf(ProtocolMismatchError);
+      expect((await store.getRequest(request.id)).status).toBe(ProtocolRequestStatus.Pending);
       const resolved = await store.consumeResponse(response);
       expect(resolved.status).toBe(ProtocolRequestStatus.Approved);
       expect(resolved.resolution?.messageId).toBe(RESPONSE_ID);
+      expect(await store.getRequest(request.id)).toEqual(resolved);
       await expect(store.consumeResponse(response)).resolves.toEqual(resolved);
       await expect(
         store.consumeResponse({ ...response, content: "tampered" }),

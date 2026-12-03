@@ -85,6 +85,11 @@ describe("chapter 11 recovery integration", () => {
       expect(result.history).toEqual([userMessage("work"), assistantMessage("done")]);
       expect(mainRequests.map((request) => request.maxTokens)).toEqual([8_000, 64_000]);
       expect(mainRequests.map((request) => request.model)).toEqual(["primary", "primary"]);
+      expect(mainRequests[1]?.messages).toEqual(mainRequests[0]?.messages);
+      expect(mainRequests[1]?.tools).toEqual(mainRequests[0]?.tools);
+      expect(mainRequests[1]?.messages.some((message) => message.content === "discarded")).toBe(
+        false,
+      );
       model.assertExhausted();
     } finally {
       await rm(workspace, { recursive: true, force: true });

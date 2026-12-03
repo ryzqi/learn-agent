@@ -1,0 +1,66 @@
+{
+  "title": "权限系统",
+  "intro": "让一条参数有效的写入遇到工作区硬边界，观察为什么不用询问、也不会产生文件。",
+  "actors": {
+    "model": "模型",
+    "loop": "运行时",
+    "policy": "权限策略",
+    "audit": "审计"
+  },
+  "flow": [
+    [
+      "model",
+      "loop",
+      "模型 → 运行时"
+    ],
+    [
+      "loop",
+      "policy",
+      "运行时 → 权限策略"
+    ],
+    [
+      "policy",
+      "audit",
+      "权限策略 → 审计"
+    ],
+    [
+      "loop",
+      "model",
+      "运行时 → 模型"
+    ]
+  ],
+  "steps": [
+    [
+      "模型提出写入",
+      "固定模型请求写文件，参数形状符合 write_file。",
+      "write_file · outside-1"
+    ],
+    [
+      "策略拒绝越界",
+      "目标不在工作区，硬边界给出 deny。即使审批替身会同意，运行时也不询问。",
+      "审批次数 = 0"
+    ],
+    [
+      "记录决定且不执行",
+      "审计存下拒绝的来源，工具不运行。检查磁盘时确认外部文件没有出现。",
+      "workspace-boundary · ENOENT"
+    ],
+    [
+      "把拒绝带回模型",
+      "下一次请求仍携带 outside-1 的结果，模型知道写入没有执行。",
+      "Error [permission_denied]"
+    ]
+  ],
+  "quiz": [
+    "工作区内有允许写入的规则，能覆盖外部写入的拒绝吗？",
+    "不能。硬边界上的拒绝优先，也不会交给人工审批放行。"
+  ],
+  "lab": {
+    "test": "chapters/ch03/tests/ch03-permissions.test.ts",
+    "filter": "an outside write is denied before approval and leaves the external file absent",
+    "observe": [
+      "审批请求数是 0；审计记录 deny 和 workspace-boundary。",
+      "磁盘读回得到 ENOENT；第二轮收到 outside-1 对应的 permission_denied。"
+    ]
+  }
+}

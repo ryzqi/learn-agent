@@ -52,9 +52,9 @@ describe("chapter 14 cron store", () => {
         eventIdGenerator: new OneId(EVENT_ID).next,
       });
       const durable = await store.scheduleCron({
-        cron: "* * * * *",
+        cron: "0 9 * * *",
         prompt: "durable",
-        timezone: "UTC",
+        timezone: "Asia/Shanghai",
         recurring: false,
         durable: true,
         identity: "owner",
@@ -73,6 +73,9 @@ describe("chapter 14 cron store", () => {
       });
       expect(durable.durable).toBe(true);
       expect(session.durable).toBe(false);
+      expect(durable.nextRunAtUtc.toISOString()).toBe("2026-06-02T01:00:00.000Z");
+      expect(await store.tick(new Date("2026-06-02T00:59:59.000Z"))).toEqual([]);
+      expect(await store.pendingEvents()).toEqual([]);
       await store.tick(durable.nextRunAtUtc);
       expect((await store.pendingEvents()).map((event) => event.eventId)).toEqual([EVENT_ID]);
       const rebuilt = new JsonCronStore(root);

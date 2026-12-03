@@ -1,0 +1,66 @@
+{
+  "title": "Skill 系统",
+  "intro": "让模型先看到规程名称和简介，再按名称加载正文。",
+  "actors": {
+    "disk": "文件",
+    "loader": "加载器",
+    "model": "模型",
+    "loop": "循环"
+  },
+  "flow": [
+    [
+      "disk",
+      "loader",
+      "文件 → 加载器"
+    ],
+    [
+      "loader",
+      "model",
+      "加载器 → 模型"
+    ],
+    [
+      "model",
+      "loop",
+      "模型 → 循环"
+    ],
+    [
+      "loop",
+      "model",
+      "循环 → 模型"
+    ]
+  ],
+  "steps": [
+    [
+      "读元数据",
+      "扫描 python-style 的 SKILL.md，读取名称和简介。",
+      "python-style"
+    ],
+    [
+      "公开目录",
+      "第 1 轮提示里有 Python project conventions，没有正文规则。",
+      "name + description"
+    ],
+    [
+      "请求加载",
+      "模型按名称调用 load_skill，运行时从已发现的目录查找。",
+      "skill-1 · load_skill"
+    ],
+    [
+      "发送正文",
+      "Use pathlib for filesystem paths. 随工具结果进入下一轮。",
+      "skill-1 · Markdown 正文"
+    ]
+  ],
+  "quiz": [
+    "模型一开始就拿到所有 Skill 的完整正文吗？",
+    "没有。先看到元数据，选中后才收到那份正文。"
+  ],
+  "lab": {
+    "test": "chapters/ch07/tests/ch07-skills.test.ts",
+    "filter": "P07 exposes an eager catalog",
+    "observe": [
+      "第 1 轮含 python-style 和简介，不含 Use pathlib。",
+      "只有 load_skill 后正文才按 skill-1 回填。"
+    ]
+  }
+}
