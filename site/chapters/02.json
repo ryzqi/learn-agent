@@ -13,14 +13,14 @@
       "Zod → safePath"
     ],
     [
-      "读写文件",
-      "读取受限内容，然后把摘要保存到工作区。",
-      "read_file → write_file"
+      "写入、修改和读取",
+      "写入两行笔记，把第一行替换成 gamma，再限定只读第一行。返回里会提示还有一行，文件仍完整保留。",
+      "write_file → edit_file → read_file"
     ],
     [
-      "回到循环",
-      "工具结果进入历史，Loop 根据模型的新回复决定是否继续。",
-      "ToolResult → history"
+      "定位文件",
+      "用 glob 找到 nested/note.txt。在实际 Agent 运行中，这些结果会回到模型，供它决定下一步。",
+      "glob → nested/note.txt"
     ]
   ],
   "quiz": [
