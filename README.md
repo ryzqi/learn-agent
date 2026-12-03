@@ -108,13 +108,14 @@ npm ci
 
 ### 2. 先跑离线实验
 
-每章的「从一个测试开始」都有输入、预期结果、测试片段和实现链接。在同一个 PowerShell 窗口里，可反复使用上一步设置的绝对路径变量 `$TutorialCode`。开新窗口时，从仓库根目录重新设置该变量。
+第一次阅读，建议先打开[第 1 章分步演示](https://ryzqi.github.io/learn-agent/ch01.html#walkthrough)，再运行下面两条命令。第一条观察工具成功，第二条观察调用被拒绝后怎样继续。后续各章的「从一个测试开始」提供预期结果、测试片段和实现链接。
 
 ```powershell
-npm exec -- vitest run chapters/ch01/tests/ch01-loop.test.ts
+npm run demo:ch01
+npm run demo:ch01 -- --deny
 ```
 
-测试使用模型和命令运行器替身，可以直接观察第二次模型请求如何带回工具输出。要实际调用模型时，再配置 `.env`。
+离线演示不发模型请求、不启动 PowerShell，也不需要 `.env`；它用固定回复和命令替身跑过真实的 Agent Loop。要实际调用模型时，再配置 `.env`。
 
 ### 3. 运行单章
 

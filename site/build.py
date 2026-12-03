@@ -154,12 +154,37 @@ def index(articles, guides):
 </main>""")
 
 
+def render_flow(flow, steps):
+    if not flow:
+        return "", ""
+    actors = {"reader": "读者", "runtime": "程序", "model": "模型", "tool": "工具"}
+    if len(flow) != len(steps) or any(source not in actors or target not in actors
+                                      for source, target, _ in flow):
+        raise ValueError("Flow routes must match the chapter steps and use known actors.")
+    nodes = "".join(f'<li data-actor="{key}">{label}</li>' for key, label in actors.items())
+    routes = [f' data-source="{source}" data-target="{target}" data-route="{escape(label)}"'
+              for source, target, label in flow]
+    return f"""
+<div class="flow" data-flow hidden>
+  <div class="flow-heading"><strong>消息走到哪了？</strong><span data-flow-count></span></div>
+  <ul class="flow-actors" aria-label="演示角色">{nodes}</ul>
+  <p class="flow-route" role="status" data-flow-route></p>
+  <div class="flow-controls" role="group" aria-label="演示播放控制">
+    <button type="button" data-flow-prev>上一步</button>
+    <button type="button" data-flow-next>下一步</button>
+    <button type="button" data-flow-play>自动播放</button>
+  </div>
+</div>""", routes
+
+
 def chapter(number, guide, article, guides, published):
     html, outline = render_article(article, published)
     steps = []
+    flow, routes = render_flow(guide.get("flow"), guide["steps"])
     for index, (title, explanation, state) in enumerate(guide["steps"], 1):
         first = " open" if index == 1 else ""
-        steps.append(f"""<li><details{first}>
+        route = routes[index - 1] if routes else ""
+        steps.append(f"""<li><details{first}{route}>
 <summary><span class="step-index">{index:02}</span><strong>{escape(title)}</strong></summary>
 <div class="step-body"><p>{escape(explanation)}</p><code>{escape(state)}</code></div>
 </details></li>""")
@@ -193,6 +218,7 @@ def chapter(number, guide, article, guides, published):
 <div class="reading-column">
 <section class="walkthrough" id="walkthrough" aria-labelledby="walkthrough-title">
 <h2 id="walkthrough-title">跟着案例走一遍</h2>
+{flow}
 <ol class="steps">{"".join(steps)}</ol>
 <div class="quiz"><h3>读前自测</h3><p>{question}</p>
 <details><summary>查看答案</summary><p>{answer}</p></details></div>
