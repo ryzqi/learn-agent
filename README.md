@@ -97,7 +97,7 @@ code/
 ### 1. 准备环境
 
 - Windows 11 示例命令统一使用 PowerShell。
-- 建议使用 Node.js 24 LTS；若使用 Node.js 22，请选 22.13.0 或更高的 22.x 版本。 Node.js 20 不满足当前锁定依赖的要求。可在 [Node.js 发布页](https://nodejs.org/en/about/previous-releases) 查看受支持版本。
+- 建议使用 Node.js 24 LTS。锁定的测试依赖要求较新的 Node.js。可在 [Node.js 发布页](https://nodejs.org/en/about/previous-releases) 查看受支持版本。
 - 在 `code/` 中安装依赖：
 
 ```powershell

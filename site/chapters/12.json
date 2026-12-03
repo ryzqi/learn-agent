@@ -1,11 +1,11 @@
 {
   "title": "任务 DAG",
-  "intro": "让接口和文档依赖 schema，让测试依赖接口。观察完成 schema 后哪些任务可以认领。",
+  "intro": "让 schema、接口和测试按依赖接力，观察任务何时就绪、如何认领，以及任务图怎样处理并发。",
   "steps": [
     [
       "建立任务",
-      "为 schema、接口、文档和测试登记依赖。接口和文档等 schema，测试还要等接口。",
-      "schema → endpoints → tests；schema → docs"
+      "为三个任务登记依赖，下游据此判断是否可以开始。",
+      "schema → endpoints → tests"
     ],
     [
       "验证依赖图",
@@ -19,8 +19,8 @@
     ],
     [
       "推进状态",
-      "schema 完成后，接口和文档可以被认领，仍处于 pending。测试要等接口完成。",
-      "schema completed → endpoints / docs ready"
+      "各进程通过持久图追踪进度，由运行时身份支撑 owner 校验。",
+      "pending → in_progress → completed"
     ]
   ],
   "quiz": [
