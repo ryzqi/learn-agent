@@ -110,6 +110,7 @@ describe("chapter 7 skills integration", () => {
         content: "# Python Style\n\nUse pathlib for filesystem paths.\n",
         toolCallId: "skill-1",
       });
+      expect(model.requests[1]?.messages.at(-1)).toEqual(result.history[2]);
       expect(audit.tools).toEqual(["load_skill"]);
       validateToolPairing(result.history);
       model.assertExhausted();

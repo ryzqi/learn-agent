@@ -6,7 +6,7 @@ import { afterEach, describe, expect, test } from "vitest";
 import { z } from "zod";
 
 import { AgentRunner } from "../src/core/loop.js";
-import { assistantMessage, toolCall } from "../src/core/messages.js";
+import { assistantMessage, toolCall, validateToolPairing } from "../src/core/messages.js";
 import type { ToolContext } from "../src/core/tools.js";
 import { ToolRegistry, toolSuccess } from "../src/core/tools.js";
 import type { ToolContextProvider } from "../src/core/loop.js";
@@ -123,6 +123,13 @@ describe("chapter 18 per-tool workspace routing", () => {
     await expect(runner.run("claim and write")).resolves.toMatchObject({ finalText: "done" });
     expect(provider.resolved).toEqual([root, root]);
     expect(seen).toEqual([root, worktree]);
+    const messages = model.requests[1]?.messages;
+    expect(messages?.slice(-2)).toEqual([
+      { role: "tool", content: "claimed", toolCallId: "claim" },
+      { role: "tool", content: "written", toolCallId: "write" },
+    ]);
+    if (messages === undefined) throw new Error("missing second model request");
+    validateToolPairing(messages);
     await expect(readFile(join(root, "result.txt"), "utf8")).rejects.toMatchObject({
       code: "ENOENT",
     });

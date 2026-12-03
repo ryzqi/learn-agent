@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
 
-import { assistantMessage, toolCall } from "../src/core/messages.js";
+import { assistantMessage, toolCall, validateToolPairing } from "../src/core/messages.js";
 import { AgentRunner } from "../src/core/loop.js";
 import { ToolRegistry, toolSuccess, type ToolDefinition } from "../src/core/tools.js";
 import { ScriptedModelClient } from "./fakes.js";
@@ -99,6 +99,11 @@ describe("chapter 19 registry version and snapshot", () => {
     expect(model.requests[1]?.tools.map((tool) => tool.function.name)).toContain(
       "mcp__docs__search",
     );
+    const toolResults = result.history.filter((message) => message.role === "tool");
+    expect(toolResults.map((result) => result.toolCallId)).toEqual(["connect", "early", "late"]);
+    expect(toolResults[1]?.content).toContain("unknown_tool");
+    expect(toolResults[2]?.content).toBe("dynamic");
+    validateToolPairing(result.history);
     await runner.close();
   });
 });

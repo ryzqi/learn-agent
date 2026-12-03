@@ -1,30 +1,76 @@
 {
   "title": "SQLite 任务认领",
-  "intro": "让两个队友竞争同一任务，再用租约到期和交接验证旧 claim token 何时失效。",
-  "steps": [
+  "intro": "Alice 的 30 秒租约刚到期，Bob 就接手了同一个任务。谁还能提交结果？",
+  "actors": {
+    "alice": "Alice",
+    "store": "任务库",
+    "clock": "时钟",
+    "bob": "Bob"
+  },
+  "flow": [
     [
-      "筛选就绪任务",
-      "找到满足依赖与状态要求的任务。",
-      "ready task"
+      "alice",
+      "store",
+      "Alice → 任务库"
     ],
     [
-      "事务内认领",
-      "在同一事务选择并更新任务，生成令牌与租约。",
-      "atomic claim → token + lease"
+      "clock",
+      "store",
+      "时钟 → 任务库"
     ],
     [
-      "检查完成权限",
-      "提交时校验当前令牌和租约，防止迟到结果覆盖新认领。",
-      "valid token + unexpired lease"
+      "bob",
+      "store",
+      "Bob → 任务库"
     ],
     [
-      "处理下一项工作",
-      "队友继续按 idle loop 的优先级处理消息与任务。",
-      "inbox / ready tasks"
+      "alice",
+      "store",
+      "Alice → 任务库"
+    ],
+    [
+      "bob",
+      "store",
+      "Bob → 任务库"
     ]
   ],
+  "steps": [
+    [
+      "第一次认领",
+      "Alice 从任务库认领任务，拿到本次专用的 token。",
+      "pending → in_progress · owner = alice"
+    ],
+    [
+      "走到到期时刻",
+      "测试时钟刚好快进 30 秒。Alice 的提交被拒绝；到期时刻本身已不在租约内。",
+      "TaskLeaseExpiredError"
+    ],
+    [
+      "Bob 接手",
+      "Bob 认领回到待办的任务，拿到与 Alice 不同的 token。",
+      "in_progress · owner = bob"
+    ],
+    [
+      "拒绝迟到的提交",
+      "Alice 再拿旧 token 提交，不能覆盖 Bob 的认领。",
+      "TaskClaimError"
+    ],
+    [
+      "提交新认领",
+      "Bob 持有效 token 提交成功。",
+      "completed · owner = bob"
+    ]
+  ],
+  "lab": {
+    "test": "chapters/ch17/tests/ch17-task-sqlite.test.ts",
+    "filter": "expires at the half-open boundary and rejects old completion",
+    "observe": [
+      "测试时钟恰好推进 30 秒便拒绝 Alice 的提交。",
+      "旧 token 不能改变 Bob 的认领，Bob 可用新 token 完成。"
+    ]
+  },
   "quiz": [
-    "原认领者在任务被重新认领后还能提交结果吗？",
-    "不能。原 token 已不代表当前认领。"
+    "Bob 接手后，Alice 的旧 token 还能提交结果吗？",
+    "不能。提交要核对当前 owner、token 和有效租约。"
   ]
 }

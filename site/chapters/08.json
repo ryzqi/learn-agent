@@ -1,30 +1,66 @@
 {
   "title": "上下文压缩",
-  "intro": "追踪一条大工具输出从原文到产物引用，再看裁剪、替换和摘要如何缩小模型请求。",
+  "intro": "让大工具结果先落盘，下一轮模型只读到可追溯的引用。",
+  "actors": {
+    "file": "原文件",
+    "loop": "循环",
+    "artifact": "产物",
+    "model": "模型"
+  },
+  "flow": [
+    [
+      "file",
+      "loop",
+      "原文件 → 循环"
+    ],
+    [
+      "loop",
+      "artifact",
+      "循环 → 产物"
+    ],
+    [
+      "artifact",
+      "loop",
+      "产物 → 循环"
+    ],
+    [
+      "loop",
+      "model",
+      "循环 → 模型"
+    ]
+  ],
   "steps": [
     [
-      "大结果落盘",
-      "保存完整结果，用路径与短预览代替长正文。",
-      "artifact + preview"
+      "读取大结果",
+      "临时文件包含 10,001 个「甲」，read_file 先返回完整内容。",
+      "large.txt · 30,003 UTF-8 bytes"
     ],
     [
-      "裁掉中段",
-      "以消息组为单位裁剪历史的中间部分。",
-      "snip"
+      "保存完整原文",
+      "循环为大结果保存产物；文本仍可逐字节找回。",
+      ".agent_tutorial/artifacts/"
     ],
     [
-      "折叠旧结果",
-      "将早期工具结果变成紧凑占位，保留必要结构。",
-      "microcompact"
+      "构造引用",
+      "历史保留带路径及预览的工具结果，而不是完整大正文。",
+      "<persisted-tool-result>"
     ],
     [
-      "必要时摘要",
-      "低成本步骤仍无法满足预算时再摘要。",
-      "summary → request window"
+      "用原编号回填",
+      "第二轮请求收到相同工具调用编号 read-large，可以追踪到产物。",
+      "read-large → path + preview"
     ]
   ],
   "quiz": [
-    "为什么不能任意裁掉一条工具结果？",
-    "工具结果属于调用消息组，单独删除可能破坏 tool_calls 与结果配对。"
-  ]
+    "正文落盘后，可以删除整个工具回填吗？",
+    "不能。回填仍需用原调用 ID 占一个位置；正文换成引用。"
+  ],
+  "lab": {
+    "test": "chapters/ch08/tests/ch08-compaction.test.ts",
+    "filter": "P08 persists a large completed tool result",
+    "observe": [
+      "10,001 个「甲」原文能从产物文件读回。",
+      "下一轮拿到带相对路径的工具消息，调用配对保持有效。"
+    ]
+  }
 }

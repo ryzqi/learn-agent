@@ -1,30 +1,67 @@
 {
   "title": "Teammate 与 Mailbox",
-  "intro": "跟着 Lead 和队友完成一次消息往返，理解消息如何落盘、进入事件回合并得到确认。",
+  "intro": "跟踪一条中文任务从 ready 到 processing 再到 done，区分收件、认领和确认。",
+  "actors": {
+    "lead": "Lead",
+    "writer": "Writer",
+    "ready": "待领",
+    "processing": "处理中",
+    "done": "已确认"
+  },
+  "flow": [
+    [
+      "lead",
+      "ready",
+      "Lead → 待领"
+    ],
+    [
+      "ready",
+      "processing",
+      "待领 → 处理中"
+    ],
+    [
+      "writer",
+      "done",
+      "Writer → 已确认"
+    ],
+    [
+      "writer",
+      "done",
+      "Writer → 已确认"
+    ]
+  ],
   "steps": [
     [
-      "启动队友",
-      "创建由运行时管理的持久队友及其独立历史。",
-      "Lead → writer"
+      "投递任务",
+      "Lead 投递「整理中文资料」，收件人是 Writer。消息先写入 ready。",
+      "kind=task · ready"
     ],
     [
-      "写入消息",
-      "向目标 Mailbox 发送消息，文件队列保存投递状态。",
-      "send_message → inbox"
+      "只认领一次",
+      "Writer 认领后，原 ready 文件消失，消息出现在 processing；再认领得不到该消息。",
+      "claim(writer) · processing"
     ],
     [
-      "按序交付",
-      "收件者按 FIFO 认领消息。处理完后确认；同一条消息可以重复确认，但同 ID 换正文会被拒绝。",
-      "claim → ack → done"
+      "确认处理结果",
+      "按原消息确认后，processing 中的文件消失，原文进入 done。",
+      "ack(sent) · done"
     ],
     [
-      "唤醒 Lead",
-      "writer 回复后，CLI 可以把唤醒交给 Runner。",
-      "mailbox wakeup → runEvents()"
+      "区分重放与改写",
+      "原消息重复确认返回 true；同 ID 换掉正文后不再匹配原记录。",
+      "same message → true"
     ]
   ],
   "quiz": [
     "队友回复需要引用 Lead 上一轮的工具调用 ID 吗？",
     "不需要。Mailbox 消息是经 Inbox 投递的独立事件。"
-  ]
+  ],
+  "lab": {
+    "test": "chapters/ch15/tests/ch15-mailbox.test.ts",
+    "filter": "persists UTF-8 messages and advances ready -> processing -> done",
+    "observe": [
+      "正文「整理中文资料」随同一消息 ID 依次进入 ready、processing 和 done。",
+      "同一消息可以重复确认；同一 ID 换正文则会被拒绝。"
+    ]
+  }
 }

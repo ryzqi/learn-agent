@@ -1,30 +1,76 @@
 {
   "title": "API 恢复",
-  "intro": "通过截断、超长、限流和过载四种情况，理解重试如何受取消与总时限约束。",
+  "intro": "从第一次输出截断的例子入手：提升输出预算，重试请求，但只把完整答复写进历史。",
+  "actors": {
+    "loop": "Agent Loop",
+    "recovery": "恢复层",
+    "model": "主模型",
+    "history": "正式历史"
+  },
+  "flow": [
+    [
+      "loop",
+      "recovery",
+      "Agent Loop → 恢复层"
+    ],
+    [
+      "recovery",
+      "model",
+      "恢复层 → 主模型"
+    ],
+    [
+      "model",
+      "recovery",
+      "主模型 → 恢复层"
+    ],
+    [
+      "recovery",
+      "model",
+      "恢复层 → 主模型"
+    ],
+    [
+      "loop",
+      "history",
+      "Agent Loop → 正式历史"
+    ]
+  ],
   "steps": [
     [
-      "归类故障",
-      "按错误类型与状态码区分故障，而非匹配异常文案。",
-      "error classification"
+      "发出逻辑请求",
+      "Loop 交来同一轮的消息历史和工具定义，恢复层管理这次请求的实际尝试。",
+      "messages + tools"
     ],
     [
-      "处理截断",
-      "续写用的临时信息留在请求窗口，正式历史只接收最终结果。",
-      "truncated output → continuation"
+      "按初始预算请求",
+      "第一次请求使用教程的主模型与初始预算。",
+      "primary / 8_000"
     ],
     [
-      "处理超长",
-      "对当前请求快照压缩一次，然后重试。",
-      "context overflow → compact once"
+      "收到截断",
+      "替身返回残缺的 discarded 和 length。第一段不进入历史，也不作为续写上下文。",
+      "discarded → length"
     ],
     [
-      "处理限流或忙碌",
-      "参考 Retry-After，受总时限和取消约束，符合条件时使用备用模型。",
-      "429 / 529 → retry or fallback"
+      "提高预算后重试",
+      "同一个主模型、同一份消息与工具定义；只把输出预算提高，替身返回完整的 done。",
+      "primary / 64_000"
+    ],
+    [
+      "只交付完整答复",
+      "恢复层把 done 交回 Loop，正式历史只留下用户输入 work 和正常回答 done。",
+      "work → done"
     ]
   ],
   "quiz": [
-    "Retry-After 能让等待无限超过总时限吗？",
-    "不能。等待与重试仍属于同一恢复预算。"
-  ]
+    "第一次输出截断后，这个实验是切换模型还是提高当前模型的输出预算？",
+    "提高当前模型的输出预算。备用模型属于识别到连续过载等条件后的另一条分支。"
+  ],
+  "lab": {
+    "test": "chapters/ch11/tests/ch11-recovery.test.ts",
+    "filter": "recovers without polluting canonical history",
+    "observe": [
+      "两次尝试都用 primary，输出预算从 8_000 提到 64_000。",
+      "第二次请求不含 discarded；正式历史仅有 work 和 done。"
+    ]
+  }
 }

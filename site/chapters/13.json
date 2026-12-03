@@ -1,30 +1,78 @@
 {
   "title": "后台任务",
-  "intro": "跟踪一次后台命令从提交到完成，区分工具占位回复、持久作业状态和后续事件。",
+  "intro": "用一次模拟 npm install 观察后台调用的三份记录：工具回执、作业终态和完成事件。",
+  "actors": {
+    "model": "模型",
+    "runner": "运行时",
+    "supervisor": "主管",
+    "store": "作业存储",
+    "worker": "执行器"
+  },
+  "flow": [
+    [
+      "model",
+      "runner",
+      "模型 → 运行时"
+    ],
+    [
+      "supervisor",
+      "store",
+      "主管 → 作业存储"
+    ],
+    [
+      "runner",
+      "model",
+      "运行时 → 模型"
+    ],
+    [
+      "worker",
+      "supervisor",
+      "执行器 → 主管"
+    ],
+    [
+      "runner",
+      "model",
+      "运行时 → 模型"
+    ]
+  ],
   "steps": [
     [
-      "先取得许可",
-      "后台参数只表达调度意图，工具执行仍需通过权限判断。",
-      "permissions → admission"
+      "请求后台执行",
+      "模型调用 shell，参数 run_in_background 为 true。权限校验仍先于执行。",
+      "shell · npm install"
     ],
     [
-      "落盘再启动",
-      "Supervisor 持久化作业，再启动 worker。",
-      "persist → start worker"
+      "保存作业",
+      "主管先保存 running 作业，再安排命令替身执行。",
+      "job_id → running"
     ],
     [
-      "回填占位结果",
-      "原调用收到已提交的结果，当前回合可以继续。",
-      "ToolResult: submitted"
+      "先回工具结果",
+      "第二次模型请求拿到占位结果，命令替身还没完成。",
+      "tool result · status=running"
     ],
     [
-      "投递完成事件",
-      "后台结局进入持久状态，经事件交给后续回合。",
-      "job completion → event turn"
+      "等待实际完成",
+      "替身获准继续，返回 slow complete。主管保存作业终态。",
+      "stdout=slow complete · completed"
+    ],
+    [
+      "交付完成事件",
+      "第三次模型请求收到独立事件，其中引用同一作业 ID，而不是重写第一次工具结果。",
+      "background_job · completed"
     ]
   ],
   "quiz": [
     "占位结果的「已提交」能证明命令成功吗？",
     "不能。成功或失败要看持久作业状态与完成结果。"
-  ]
+  ],
+  "lab": {
+    "test": "chapters/ch13/tests/ch13-background.test.ts",
+    "filter": "background placeholder lets the loop finish before the event turn",
+    "observe": [
+      "第 2 次模型请求先收到 status=running，此时执行器仍未完成。",
+      "第 3 次模型请求才收到 background_job，包含同一作业 ID、completed 和 slow complete。",
+      "命令替身只收到一次 npm install；真实命令没有执行。"
+    ]
+  }
 }

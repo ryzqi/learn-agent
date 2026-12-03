@@ -1,30 +1,76 @@
 {
   "title": "任务 DAG",
-  "intro": "让接口和文档依赖 schema，让测试依赖接口。观察完成 schema 后哪些任务可以认领。",
+  "intro": "让 endpoints、docs、tests 等待各自的前置任务，观察什么时候可以认领、什么时候仍要等待。",
+  "actors": {
+    "worker": "执行者",
+    "store": "任务存储",
+    "schema": "schema",
+    "next": "后续任务"
+  },
+  "flow": [
+    [
+      "worker",
+      "store",
+      "执行者 → 任务存储"
+    ],
+    [
+      "store",
+      "worker",
+      "任务存储 → 执行者"
+    ],
+    [
+      "schema",
+      "store",
+      "schema → 任务存储"
+    ],
+    [
+      "store",
+      "next",
+      "任务存储 → 后续任务"
+    ],
+    [
+      "worker",
+      "next",
+      "执行者 → 后续任务"
+    ]
+  ],
   "steps": [
     [
-      "建立任务",
-      "为 schema、接口、文档和测试登记依赖。接口和文档等 schema，测试还要等接口。",
+      "登记依赖",
+      "建立 schema、endpoints、docs 和 tests。tests 同时明确等待 schema 和 endpoints。",
       "schema → endpoints → tests；schema → docs"
     ],
     [
-      "验证依赖图",
-      "写入前检查依赖存在与成环等约束。",
-      "validate DAG"
+      "尝试过早认领",
+      "schema 没完成时，认领 endpoints 会被拒绝，原任务文件不变。",
+      "TaskBlockedError"
     ],
     [
-      "原子更新",
-      "在全图锁内读取最新快照、验证并原子替换 JSON。",
-      "lock → validate → replace"
+      "完成 schema",
+      "执行者先认领 schema 再完成。存储重算哪些待办的前置条件都已满足。",
+      "schema → completed"
     ],
     [
-      "推进状态",
-      "schema 完成后，接口和文档可以被认领，仍处于 pending。测试要等接口完成。",
-      "schema completed → endpoints / docs ready"
+      "只解锁两个任务",
+      "endpoints 和 docs 就绪但仍是 pending。读取同一工作区的新实例恢复相同任务图，tests 还不能认领。",
+      "unblocked = endpoints + docs"
+    ],
+    [
+      "完成 endpoints 再解锁 tests",
+      "执行者随后认领并完成 endpoints，此时才报告 tests 新解锁，仍等待认领。",
+      "unblocked = tests (pending)"
     ]
   ],
   "quiz": [
-    "为什么只锁住添加的依赖边还不够？",
-    "是否成环取决于全图，需要在一致的全图快照上验证。"
-  ]
+    "刚解锁的 endpoints 会马上开始运行吗？",
+    "不会。它仍是 pending；执行者认领成功后才进入 in_progress。"
+  ],
+  "lab": {
+    "test": "chapters/ch12/tests/ch12-tasks.test.ts",
+    "filter": "reports only direct newly unblocked tasks",
+    "observe": [
+      "过早认领 endpoints 被拒绝，任务文件字节不变。",
+      "完成 schema 解锁 endpoints 和 docs；完成 endpoints 后才解锁 tests。"
+    ]
+  }
 }

@@ -806,6 +806,9 @@ describe("chapter 20 full harness", () => {
       expect(cron.hasPendingWork).toBe(false);
       expect(teammates.hasPendingWork).toBe(false);
       expect(closeOrder).toEqual(["mcp", "teammate", "cron", "supervisor"]);
+      await runner.close();
+      expect(connection.closeCalls).toBe(1);
+      expect(closeOrder).toEqual(["mcp", "teammate", "cron", "supervisor"]);
       await rm(root, { recursive: true, force: true });
     }
   });

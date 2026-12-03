@@ -108,18 +108,19 @@ npm ci
 
 ### 2. 先跑离线实验
 
-第一次阅读，建议先打开[第 1 章分步演示](https://ryzqi.github.io/learn-agent/ch01.html#walkthrough)，再运行下面两条命令。第一条观察工具成功，第二条观察调用被拒绝后怎样继续。后续各章的「从一个测试开始」提供预期结果、测试片段和实现链接。
+第一次阅读，先打开[第 1 章分步演示](https://ryzqi.github.io/learn-agent/ch01.html#walkthrough)，再运行实验。每章的网页流程图支持单步和播放；其「从一个测试开始」列出实际观察值与源码链接。
 
 ```powershell
-npm run demo:ch01
+npm run demo -- 01
 npm run demo:ch01 -- --deny
+npm run demo -- 02
 ```
 
-离线演示不发模型请求、不启动 PowerShell，也不需要 `.env`；它用固定回复和命令替身跑过真实的 Agent Loop。要实际调用模型时，再配置 `.env`。
+第一条观察工具成功，第二条观察拒绝如何回填，第三条进入第 2 章的文件工具实验。第 2–20 章都用 `npm run demo -- <章节号>` 运行对应的 TypeScript 测试，并且只有断言通过才显示预期观察值。实验无需 API Key；涉及模型、生产命令或远程服务时使用替身。文件、数据库或 Git 状态等本地行为以各章测试为准。
 
 ### 3. 运行单章
 
-真实模型运行需要配置 `.env`。先复制模板，再填写四个变量：
+真实模型运行需要配置 `.env`。第 1–10 章填写前三个变量；第 11 章开始另需 `OPENAI_FALLBACK_MODEL`：
 
 ```powershell
 if (-not (Test-Path '.env')) {

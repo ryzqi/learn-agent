@@ -5,6 +5,8 @@ import json
 import re
 import shutil
 import subprocess
+from functools import cache
+from hashlib import sha256
 from html import escape
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
@@ -21,6 +23,12 @@ PHASES = [
 ]
 
 
+@cache
+def asset_url(name):
+    version = sha256((SITE / name).read_bytes()).hexdigest()[:12]
+    return f"./{name}?v={version}"
+
+
 def page(title, content):
     return f"""<!doctype html>
 <html lang="zh-CN">
@@ -28,8 +36,8 @@ def page(title, content):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{escape(title)} · Agent 架构实操</title>
-<link rel="stylesheet" href="./reader.css">
-<script src="./reader.js" defer></script>
+<link rel="stylesheet" href="{asset_url('reader.css')}">
+<script src="{asset_url('reader.js')}" defer></script>
 </head>
 <body>
 <a href="#main" class="skip">跳到主要内容</a>
@@ -154,20 +162,32 @@ def index(articles, guides):
 </main>""")
 
 
-def render_flow(flow, steps):
+def render_flow(flow, steps, actors=None):
     if not flow:
         return "", ""
-    actors = {"reader": "读者", "runtime": "程序", "model": "模型", "tool": "工具"}
+    if actors is None:
+        actors = {"reader": "读者", "runtime": "程序", "model": "模型", "tool": "工具"}
+    if (
+        not isinstance(actors, dict)
+        or not 2 <= len(actors) <= 5
+        or any(not isinstance(label, str) or not label.strip() for label in actors.values())
+    ):
+        raise ValueError("Flow must define 2 to 5 named actors.")
     if len(flow) != len(steps) or any(source not in actors or target not in actors
                                       for source, target, _ in flow):
         raise ValueError("Flow routes must match the chapter steps and use known actors.")
-    nodes = "".join(f'<li data-actor="{key}">{label}</li>' for key, label in actors.items())
-    routes = [f' data-source="{source}" data-target="{target}" data-route="{escape(label)}"'
-              for source, target, label in flow]
+    nodes = "".join(
+        f'<li data-actor="{escape(key)}">{escape(label)}</li>'
+        for key, label in actors.items()
+    )
+    routes = [
+        f' data-source="{escape(source)}" data-target="{escape(target)}" data-route="{escape(label)}"'
+        for source, target, label in flow
+    ]
     return f"""
 <div class="flow" data-flow hidden>
-  <div class="flow-heading"><strong>消息走到哪了？</strong><span data-flow-count></span></div>
-  <ul class="flow-actors" aria-label="演示角色">{nodes}</ul>
+  <div class="flow-heading"><strong>这一步发生了什么？</strong><span data-flow-count></span></div>
+  <ul class="flow-actors" aria-label="演示角色" style="--actor-count: {len(actors)}">{nodes}</ul>
   <p class="flow-route" role="status" data-flow-route></p>
   <div class="flow-controls" role="group" aria-label="演示播放控制">
     <button type="button" data-flow-prev>上一步</button>
@@ -177,10 +197,34 @@ def render_flow(flow, steps):
 </div>""", routes
 
 
+def render_lab(number, lab):
+    if not lab:
+        return ""
+    test = lab.get("test", "")
+    observations = lab.get("observe", [])
+    if not re.fullmatch(rf"chapters/ch{number:02}/tests/[a-zA-Z0-9_.-]+[.]test[.]ts", test):
+        raise ValueError(f"Chapter {number:02} lab must point to a test in its own chapter.")
+    if not (ROOT / "code" / test).is_file():
+        raise ValueError(f"Chapter {number:02} test file not found: {test}")
+    if not isinstance(observations, list) or not observations or any(
+        not isinstance(item, str) or not item.strip() for item in observations
+    ):
+        raise ValueError(f"Chapter {number:02} has no valid lab observations.")
+    checks = "".join(f"<li>{escape(item)}</li>" for item in observations)
+    source = f"{REPO}/blob/master/code/{quote(test)}"
+    return f"""
+<section class="lab-card" aria-labelledby="lab-card-title">
+  <h3 id="lab-card-title">在本机复现</h3>
+  <p>在仓库的 <code>code/</code> 目录安装依赖后运行。无需 API Key。</p>
+  <code class="lab-command">npm run demo -- {number:02}</code>
+  <ol>{checks}</ol>
+  <a href="{source}">查看实际断言 ↗</a>
+</section>"""
+
 def chapter(number, guide, article, guides, published):
     html, outline = render_article(article, published)
     steps = []
-    flow, routes = render_flow(guide.get("flow"), guide["steps"])
+    flow, routes = render_flow(guide.get("flow"), guide["steps"], guide.get("actors"))
     for index, (title, explanation, state) in enumerate(guide["steps"], 1):
         first = " open" if index == 1 else ""
         route = routes[index - 1] if routes else ""
@@ -220,6 +264,7 @@ def chapter(number, guide, article, guides, published):
 <h2 id="walkthrough-title">跟着案例走一遍</h2>
 {flow}
 <ol class="steps">{"".join(steps)}</ol>
+{render_lab(number, guide.get("lab"))}
 <div class="quiz"><h3>读前自测</h3><p>{question}</p>
 <details><summary>查看答案</summary><p>{answer}</p></details></div>
 </section>
