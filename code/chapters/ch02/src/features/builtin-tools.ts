@@ -24,7 +24,7 @@ const shellInputSchema = z.strictObject({
   command: z
     .string()
     .min(1)
-    .describe("Exact PowerShell command to run. The process starts in the current workspace."),
+    .describe("Exact Bash command to run. The process starts in the current workspace."),
 });
 
 // 工具定义将模型参数约束、效果分类和工作区执行器保持在同一处。
@@ -32,7 +32,7 @@ export function createShellTool(commandRunner: CommandRunner): ToolDefinition<{ 
   return {
     name: "shell",
     description:
-      "Run a PowerShell command in the current workspace. Prefer it only when the file tools cannot express the operation. Execution requires interactive approval, and stdout/stderr are returned together with an explicit marker when output is truncated.",
+      "Run a Bash command in the current workspace. Prefer it only when the file tools cannot express the operation. Execution requires interactive approval, and stdout/stderr are returned together with an explicit marker when output is truncated.",
     inputSchema: shellInputSchema,
     effect: "execute",
     handler: async ({ command }, context) => {
@@ -40,7 +40,7 @@ export function createShellTool(commandRunner: CommandRunner): ToolDefinition<{ 
       try {
         result = await commandRunner.run(command, context.workspace);
       } catch {
-        return toolError("shell_start_failed", "PowerShell process could not be started");
+        return toolError("shell_start_failed", "Bash process could not be started");
       }
 
       let output = result.output.length === 0 ? "(no output)" : result.output;
@@ -52,10 +52,7 @@ export function createShellTool(commandRunner: CommandRunner): ToolDefinition<{ 
         return toolError("shell_timeout", output);
       }
       if (result.exitCode !== 0) {
-        return toolError(
-          "shell_failed",
-          `PowerShell exited with code ${result.exitCode}\n${output}`,
-        );
+        return toolError("shell_failed", `Bash exited with code ${result.exitCode}\n${output}`);
       }
       return toolSuccess(output);
     },

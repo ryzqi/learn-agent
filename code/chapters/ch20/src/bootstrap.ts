@@ -1,6 +1,6 @@
 // 组合根：按章节 profile 选择能力并组装工具、权限、Hook、后台/Cron/队友/协议与 MCP 运行时；P20 以完整 Harness 统一资源边界。
 import { NodeWorkspaceFileSystem } from "./adapters/filesystem.js";
-import { PowerShellRunner } from "./adapters/powershell.js";
+import { BashRunner } from "./adapters/bash.js";
 import type { CommandRunner } from "./core/commands.js";
 import type { WorkspaceFileSystem } from "./core/filesystem.js";
 import { HookRegistry } from "./core/hooks.js";
@@ -98,7 +98,7 @@ export function buildAgent(profile: ChapterProfile, dependencies: BuildDependenc
   // 这样任何失败都发生在明确的组合边界内，不会留下半装配的 Agent。
   validateBuildDependencies(profile, dependencies);
   const commandRunner =
-    dependencies.commandRunner === undefined ? new PowerShellRunner() : dependencies.commandRunner;
+    dependencies.commandRunner === undefined ? new BashRunner() : dependencies.commandRunner;
   const fileSystem =
     dependencies.fileSystem === undefined ? new NodeWorkspaceFileSystem() : dependencies.fileSystem;
   const standardTools = createStandardTools(

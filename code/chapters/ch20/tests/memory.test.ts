@@ -425,7 +425,7 @@ describe("MemorySession", () => {
     const extractor: MemoryExtractor = {
       async extract(history) {
         histories.push(history);
-        return '[{"name":"windows-only","type":"project","description":"Project runs on Windows","body":"Use PowerShell commands."}]';
+        return '[{"name":"bash-only","type":"project","description":"Project commands run in Bash","body":"Use Bash commands."}]';
       },
     };
     const session = new MemorySession({ store, extractor });
@@ -439,7 +439,7 @@ describe("MemorySession", () => {
     expect(histories[0]).not.toBe(history);
     expect((histories[0] as readonly ChatMessage[])[0]).not.toBe(history[0]);
     expect(await store.records()).toEqual([
-      record("windows-only", "Project runs on Windows", "Use PowerShell commands."),
+      record("bash-only", "Project commands run in Bash", "Use Bash commands."),
     ]);
     expect(session.lastError).toBeUndefined();
   });

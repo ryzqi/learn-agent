@@ -133,7 +133,7 @@
 
 - 现象：后一章的快照会删掉前一章文件里的解释性注释，逻辑字节不变。已确认的发生点：ch09、ch10、ch12、ch13、ch16→ch17，以及**规模最大的 ch19→ch20**（约 68 行注释、跨 5 个文件：`mcp-tools.ts` −50、`mcp-client.ts` −12、`mcp-schema.ts` −3、`demo.ts` −2、`tools.ts` −1，含两个文件头注释）。
 - **修复完成（2026-09-02 验证）**：ch19→ch20 的 5 个文件现已与 ch19 **逐字节相同**（`mcp-tools.ts` 806、`mcp-client.ts` 347、`mcp-schema.ts` 76、`tools.ts` 380、`demo.ts` 63，`diff -rq` 零差异）；ch18/ch19/ch20 的 `loop.ts`（789）与 `worktrees.ts`（979）三章逐字节相同。ch18→ch19、ch19→ch20 相邻对按「剥注释后逻辑行 + 总行数」扫描：**零注释缺口**，剩余差异全部是本章新功能的合法增量（bootstrap/cli/loop `#prepareModelRequest`/profiles 增量表/prompting `statusProvider`/tools `registerMany`）。
-- 教程行号同步（回填插入的注释使行号位移，已逐一重对并实测源码）：ch20 教程 4.1 顺序图 9 处锚点（475→478 等，`#prepareModelRequest` 478-521、渲染 508、快照 516、「隔六行」改「隔八行」）、4.2/4.3 三处 L 引用、11 节 delta 表（`781→789` 改 `789→800`，13→8 个 diff 文件，「第一类：只改了注释」整块改写为「零改动（修复后逐字节相同）」并保留 PowerShell 验证命令）、代码索引（loop 800、close 672-699、`validateToolPairing` 124-159/36 行、tools 380、permissions 286/333-346、events 34、prompting 缓存键 89）、整章统计 18706→19364 源码行 / 15547→15546 测试行、自测第 4 条（508/516 隔八行）；ch19 教程 loop 781→789、config 68→78；ch18 教程 worktrees 981→979（两处）。
+- 教程行号同步（回填插入的注释使行号位移，已逐一重对并实测源码）：ch20 教程 4.1 顺序图 9 处锚点（475→478 等，`#prepareModelRequest` 478-521、渲染 508、快照 516、「隔六行」改「隔八行」）、4.2/4.3 三处 L 引用、11 节 delta 表（`781→789` 改 `789→800`，13→8 个 diff 文件，「第一类：只改了注释」整块改写为「零改动（修复后逐字节相同）」并保留当时的验证步骤）、代码索引（loop 800、close 672-699、`validateToolPairing` 124-159/36 行、tools 380、permissions 286/333-346、events 34、prompting 缓存键 89）、整章统计 18706→19364 源码行 / 15547→15546 测试行、自测第 4 条（508/516 隔八行）；ch19 教程 loop 781→789、config 68→78；ch18 教程 worktrees 981→979（两处）。
 - 验证：全量 65 files / 428 tests 全绿（五行预期 stderr 与基线逐字一致）、`typecheck`/`lint`/`format:check`/`build` exit 0。
 - ch16→ch17 只加文件头注释（+1，正向，非删除）；ch9→ch10、ch8→ch9 无注释缺口。
 

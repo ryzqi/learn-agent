@@ -4,7 +4,7 @@
  * 工作区边界由 adapters 执行，这里只负责组合 profile、工具集、授权器和最大轮次。
  */
 import { NodeWorkspaceFileSystem } from "./adapters/filesystem.js";
-import { PowerShellRunner } from "./adapters/powershell.js";
+import { BashRunner } from "./adapters/bash.js";
 import type { CommandRunner } from "./core/commands.js";
 import type { WorkspaceFileSystem } from "./core/filesystem.js";
 import { AgentRunner } from "./core/loop.js";
@@ -24,7 +24,7 @@ export interface BuildDependencies {
   readonly model: ModelClient;
   // 工具可访问的工作区根；具体路径安全检查由文件适配器执行。
   readonly workspace: string;
-  // 可选命令进程边界，缺失时构造真实 PowerShellRunner。
+  // 可选命令进程边界，缺失时构造真实 BashRunner。
   readonly commandRunner?: CommandRunner;
   // 可选文件系统边界，缺失时构造 NodeWorkspaceFileSystem。
   readonly fileSystem?: WorkspaceFileSystem;
@@ -41,7 +41,7 @@ export function buildAgent(profile: ChapterProfile, dependencies: BuildDependenc
     throw new Error("profile must be a fixed chapter profile");
   }
   const commandRunner =
-    dependencies.commandRunner === undefined ? new PowerShellRunner() : dependencies.commandRunner;
+    dependencies.commandRunner === undefined ? new BashRunner() : dependencies.commandRunner;
   const tools =
     // P01 只暴露 Shell；P02 才能取得文件工具，防止章节能力提前泄漏。
     profile.chapter === 1

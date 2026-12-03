@@ -1,9 +1,9 @@
 // Profile 是章节能力白名单，防止固定章节脚本继承尚未教学的能力。
 // Capability 枚举定义了本章节暴露给组合根的能力种类：
 //   - "loop": Agent 核心循环（AgentRunner），所有章节都包含
-//   - "powershell": PowerShell 命令执行工具（仅第 1 章）
+//   - "bash": Bash 命令执行工具（仅第 1 章）
 // 后续章节会扩展此联合类型以加入文件操作、搜索等新能力。
-export type Capability = "loop" | "powershell";
+export type Capability = "loop" | "bash";
 
 // 固定章节的能力边界；组合根只能根据该白名单装配对应阶段已教学的组件。
 export interface ChapterProfile {
@@ -67,11 +67,11 @@ class CapabilitySet implements ReadonlySet<Capability> {
   }
 }
 
-// 第 1 章冻结 profile；只开放最小 Agent Loop 与 PowerShell 执行能力。
+// 第 1 章冻结 profile；只开放最小 Agent Loop 与 Bash 执行能力。
 export const P01: ChapterProfile = Object.freeze({
   chapter: 1,
-  // "loop" + "powershell"：第 1 章只有核心循环和 PowerShell 工具。
-  capabilities: new CapabilitySet(["loop", "powershell"]),
+  // "loop" + "bash"：第 1 章只有核心循环和 Bash 工具。
+  capabilities: new CapabilitySet(["loop", "bash"]),
 });
 
 // 将通用 CLI 的章节号解析为本快照实际存在的 profile，拒绝未迁移章节。

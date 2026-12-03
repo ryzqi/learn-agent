@@ -20,7 +20,7 @@ export function createShellTool(commandRunner: CommandRunner): ToolDefinition<{ 
   // shell 属于 execute effect，即使命令看似只读，权限策略也会默认要求批准。
   return {
     name: "shell",
-    description: "Run a PowerShell command in the current workspace.",
+    description: "Run a Bash command in the current workspace.",
     inputSchema: shellInputSchema,
     effect: "execute",
     handler: async ({ command }, context) => {
@@ -28,7 +28,7 @@ export function createShellTool(commandRunner: CommandRunner): ToolDefinition<{ 
       try {
         result = await commandRunner.run(command, context.workspace);
       } catch {
-        return toolError("shell_start_failed", "PowerShell process could not be started");
+        return toolError("shell_start_failed", "Bash process could not be started");
       }
 
       let output = result.output.length === 0 ? "(no output)" : result.output;
@@ -40,10 +40,7 @@ export function createShellTool(commandRunner: CommandRunner): ToolDefinition<{ 
         return toolError("shell_timeout", output);
       }
       if (result.exitCode !== 0) {
-        return toolError(
-          "shell_failed",
-          `PowerShell exited with code ${result.exitCode}\n${output}`,
-        );
+        return toolError("shell_failed", `Bash exited with code ${result.exitCode}\n${output}`);
       }
       return toolSuccess(output);
     },

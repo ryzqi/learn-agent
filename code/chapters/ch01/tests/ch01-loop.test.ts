@@ -15,13 +15,15 @@ function reply(
 }
 
 describe("chapter 1 Agent Loop", () => {
-  test("executes PowerShell, pairs its result, then returns the exact final text", async () => {
+  test("executes Bash, pairs its result, then returns the exact final text", async () => {
     const model = new ScriptedModelClient([
       reply(
-        assistantMessage(null, [toolCall("call-1", "shell", '{"command":"Write-Output 42"}')]),
+        assistantMessage(null, [
+          toolCall("call-1", "shell", JSON.stringify({ command: "printf '%s\\n' 42" })),
+        ]),
         "tool_calls",
       ),
-      reply(assistantMessage("PowerShell 返回 42。"), "stop"),
+      reply(assistantMessage("Bash 返回 42。"), "stop"),
     ]);
     const commands = new FakeCommandRunner(commandResult("42"));
     const runner = buildAgent(P01, {
@@ -30,12 +32,12 @@ describe("chapter 1 Agent Loop", () => {
       commandRunner: commands,
     });
 
-    const result = await runner.run("运行 Write-Output 42，并告诉我结果");
+    const result = await runner.run("运行 printf '%s\\n' 42，并告诉我结果");
 
-    expect(result.finalText).toBe("PowerShell 返回 42。");
+    expect(result.finalText).toBe("Bash 返回 42。");
     expect(result.turns).toBe(2);
     expect(commands.calls).toEqual([
-      { command: "Write-Output 42", cwd: process.cwd(), timeoutMs: undefined },
+      { command: "printf '%s\\n' 42", cwd: process.cwd(), timeoutMs: undefined },
     ]);
     expect(model.requests).toHaveLength(2);
     expect(model.requests[0]?.messages.map((message) => message.role)).toEqual(["system", "user"]);
@@ -51,7 +53,7 @@ describe("chapter 1 Agent Loop", () => {
     model.assertExhausted();
   });
 
-  test("returns a paired unknown_tool result without invoking PowerShell", async () => {
+  test("returns a paired unknown_tool result without invoking Bash", async () => {
     const model = new ScriptedModelClient([
       reply(assistantMessage(null, [toolCall("missing-1", "missing", "{}")]), "tool_calls"),
       reply(assistantMessage("该工具不存在。"), "stop"),

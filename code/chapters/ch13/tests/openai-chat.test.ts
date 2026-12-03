@@ -86,7 +86,7 @@ describe("OpenAI Chat Completions adapter", () => {
       type: "function" as const,
       function: {
         name: "shell",
-        description: "Run PowerShell.",
+        description: "Run Bash.",
         parameters: { type: "object" },
       },
     };

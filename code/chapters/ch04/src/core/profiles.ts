@@ -1,6 +1,6 @@
 // P04 将 hooks 加入章节能力集，允许在固定生命周期点执行受限扩展。
 // 章节能力快照：每章一个冻结单例，组合根用引用相等校验 profile 来源。
-export type Capability = "loop" | "powershell" | "tool_registry" | "files" | "policy" | "hooks";
+export type Capability = "loop" | "bash" | "tool_registry" | "files" | "policy" | "hooks";
 
 export interface ChapterProfile {
   readonly chapter: number;
@@ -51,29 +51,22 @@ class CapabilitySet implements ReadonlySet<Capability> {
 
 export const P01: ChapterProfile = Object.freeze({
   chapter: 1,
-  capabilities: new CapabilitySet(["loop", "powershell"]),
+  capabilities: new CapabilitySet(["loop", "bash"]),
 });
 
 export const P02: ChapterProfile = Object.freeze({
   chapter: 2,
-  capabilities: new CapabilitySet(["loop", "powershell", "tool_registry", "files"]),
+  capabilities: new CapabilitySet(["loop", "bash", "tool_registry", "files"]),
 });
 
 export const P03: ChapterProfile = Object.freeze({
   chapter: 3,
-  capabilities: new CapabilitySet(["loop", "powershell", "tool_registry", "files", "policy"]),
+  capabilities: new CapabilitySet(["loop", "bash", "tool_registry", "files", "policy"]),
 });
 
 export const P04: ChapterProfile = Object.freeze({
   chapter: 4,
-  capabilities: new CapabilitySet([
-    "loop",
-    "powershell",
-    "tool_registry",
-    "files",
-    "policy",
-    "hooks",
-  ]),
+  capabilities: new CapabilitySet(["loop", "bash", "tool_registry", "files", "policy", "hooks"]),
 });
 
 export function profileForChapter(chapter: number): ChapterProfile {

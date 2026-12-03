@@ -1,5 +1,5 @@
 // P03 在文件工具基础上增加 policy，作为外部副作用的执行前边界。
-export type Capability = "loop" | "powershell" | "tool_registry" | "files" | "policy";
+export type Capability = "loop" | "bash" | "tool_registry" | "files" | "policy";
 
 export interface ChapterProfile {
   // 固定章节号，组合根依此拒绝能力越级。
@@ -59,20 +59,20 @@ class CapabilitySet implements ReadonlySet<Capability> {
 
 export const P01: ChapterProfile = Object.freeze({
   chapter: 1,
-  // P01 只有循环和 PowerShell，没有工具注册表，也没有文件能力。
-  capabilities: new CapabilitySet(["loop", "powershell"]),
+  // P01 只有循环和 Bash，没有工具注册表，也没有文件能力。
+  capabilities: new CapabilitySet(["loop", "bash"]),
 });
 
 export const P02: ChapterProfile = Object.freeze({
   chapter: 2,
   // P02 在此增加工具注册表和文件能力，但还没有权限策略。
-  capabilities: new CapabilitySet(["loop", "powershell", "tool_registry", "files"]),
+  capabilities: new CapabilitySet(["loop", "bash", "tool_registry", "files"]),
 });
 
 export const P03: ChapterProfile = Object.freeze({
   chapter: 3,
   // P03 增加 policy，bootstrap 检测到此能力后强制注入审批和审计。
-  capabilities: new CapabilitySet(["loop", "powershell", "tool_registry", "files", "policy"]),
+  capabilities: new CapabilitySet(["loop", "bash", "tool_registry", "files", "policy"]),
 });
 
 // 返回模块内冻结单例，拒绝无效或尚未迁移的章节号。

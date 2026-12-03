@@ -9,7 +9,7 @@
 | 07 Skill | 保留运行时；介绍渐进式披露与实现范围 | [Agent Skills 规范](https://agentskills.io/specification)的元数据、指令、附加资源分级符合现有入门设计。本章只实现目录与按名称加载，不冒充支持完整的脚本、资源及安装生态。测试检查加载后同一工具结果进入下一轮请求。 |
 | 08 上下文压缩 | 保留运行时；修正编码估算措辞 | [OpenAI Compaction](https://developers.openai.com/api/docs/guides/compaction)属于 Responses API 的独立能力，本章仍演示应用侧落盘与请求视图，二者不是同一机制。改正“中文一律占三字节”的概括，并以 [Unicode 编码 FAQ](https://www.unicode.org/faq/utf_bom.html)为依据：本例「甲」占三字节，通用 UTF-8 每码点占 1–4 字节。测试另核对替换后的消息确实更小、原调用编号不变。 |
 
-网页图示沿用与上述离线实验对应的 05–08 章数据。每章目录导读链接到同一 TypeScript 测试及实现。离线实验使用固定模型回复，不验证真实模型服务或 Windows PowerShell 运行。
+网页图示沿用与上述离线实验对应的 05–08 章数据。每章目录导读链接到同一 TypeScript 测试及实现。离线实验使用固定模型回复，不验证真实模型服务或 真实 Bash 进程。
 
 ## 正文润色和可运行轨迹
 

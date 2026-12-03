@@ -2,7 +2,7 @@
 // P06 在 P05 基础上增加 subagent 能力，通知组合根为 Agent 注册子代理委派工具。
 export type Capability =
   | "loop"
-  | "powershell"
+  | "bash"
   | "tool_registry"
   | "files"
   | "policy"
@@ -61,30 +61,23 @@ class CapabilitySet implements ReadonlySet<Capability> {
 
 export const P01: ChapterProfile = Object.freeze({
   chapter: 1,
-  capabilities: new CapabilitySet(["loop", "powershell"]),
+  capabilities: new CapabilitySet(["loop", "bash"]),
 });
 
 export const P02: ChapterProfile = Object.freeze({
   chapter: 2,
-  capabilities: new CapabilitySet(["loop", "powershell", "tool_registry", "files"]),
+  capabilities: new CapabilitySet(["loop", "bash", "tool_registry", "files"]),
 });
 
 export const P03: ChapterProfile = Object.freeze({
   chapter: 3,
-  capabilities: new CapabilitySet(["loop", "powershell", "tool_registry", "files", "policy"]),
+  capabilities: new CapabilitySet(["loop", "bash", "tool_registry", "files", "policy"]),
 });
 
 // P04 在 P03 基础上加入 hooks，允许受限 Hook 生命周期扩展。
 export const P04: ChapterProfile = Object.freeze({
   chapter: 4,
-  capabilities: new CapabilitySet([
-    "loop",
-    "powershell",
-    "tool_registry",
-    "files",
-    "policy",
-    "hooks",
-  ]),
+  capabilities: new CapabilitySet(["loop", "bash", "tool_registry", "files", "policy", "hooks"]),
 });
 
 // P05 在 P04 基础上加入 todo，用于会话级计划快照与陈旧提醒。
@@ -92,7 +85,7 @@ export const P05: ChapterProfile = Object.freeze({
   chapter: 5,
   capabilities: new CapabilitySet([
     "loop",
-    "powershell",
+    "bash",
     "tool_registry",
     "files",
     "policy",
@@ -106,7 +99,7 @@ export const P06: ChapterProfile = Object.freeze({
   chapter: 6,
   capabilities: new CapabilitySet([
     "loop",
-    "powershell",
+    "bash",
     "tool_registry",
     "files",
     "policy",

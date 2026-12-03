@@ -1,7 +1,7 @@
 // 章节能力清单：每个 profile 都是冻结单例，组合根据此决定启用的运行时边界。
 export type Capability =
   | "loop"
-  | "powershell"
+  | "bash"
   | "tool_registry"
   | "files"
   | "policy"
@@ -77,36 +77,29 @@ class CapabilitySet implements ReadonlySet<Capability> {
 
 export const P01: ChapterProfile = Object.freeze({
   chapter: 1,
-  capabilities: new CapabilitySet(["loop", "powershell"]),
+  capabilities: new CapabilitySet(["loop", "bash"]),
 });
 
 export const P02: ChapterProfile = Object.freeze({
   chapter: 2,
-  capabilities: new CapabilitySet(["loop", "powershell", "tool_registry", "files"]),
+  capabilities: new CapabilitySet(["loop", "bash", "tool_registry", "files"]),
 });
 
 export const P03: ChapterProfile = Object.freeze({
   chapter: 3,
-  capabilities: new CapabilitySet(["loop", "powershell", "tool_registry", "files", "policy"]),
+  capabilities: new CapabilitySet(["loop", "bash", "tool_registry", "files", "policy"]),
 });
 
 export const P04: ChapterProfile = Object.freeze({
   chapter: 4,
-  capabilities: new CapabilitySet([
-    "loop",
-    "powershell",
-    "tool_registry",
-    "files",
-    "policy",
-    "hooks",
-  ]),
+  capabilities: new CapabilitySet(["loop", "bash", "tool_registry", "files", "policy", "hooks"]),
 });
 
 export const P05: ChapterProfile = Object.freeze({
   chapter: 5,
   capabilities: new CapabilitySet([
     "loop",
-    "powershell",
+    "bash",
     "tool_registry",
     "files",
     "policy",
@@ -119,7 +112,7 @@ export const P06: ChapterProfile = Object.freeze({
   chapter: 6,
   capabilities: new CapabilitySet([
     "loop",
-    "powershell",
+    "bash",
     "tool_registry",
     "files",
     "policy",
@@ -133,7 +126,7 @@ export const P07: ChapterProfile = Object.freeze({
   chapter: 7,
   capabilities: new CapabilitySet([
     "loop",
-    "powershell",
+    "bash",
     "tool_registry",
     "files",
     "policy",
@@ -148,7 +141,7 @@ export const P08: ChapterProfile = Object.freeze({
   chapter: 8,
   capabilities: new CapabilitySet([
     "loop",
-    "powershell",
+    "bash",
     "tool_registry",
     "files",
     "policy",
@@ -165,7 +158,7 @@ export const P09: ChapterProfile = Object.freeze({
   chapter: 9,
   capabilities: new CapabilitySet([
     "loop",
-    "powershell",
+    "bash",
     "tool_registry",
     "files",
     "policy",
@@ -183,7 +176,7 @@ export const P10: ChapterProfile = Object.freeze({
   chapter: 10,
   capabilities: new CapabilitySet([
     "loop",
-    "powershell",
+    "bash",
     "tool_registry",
     "files",
     "policy",
@@ -202,7 +195,7 @@ export const P11: ChapterProfile = Object.freeze({
   chapter: 11,
   capabilities: new CapabilitySet([
     "loop",
-    "powershell",
+    "bash",
     "tool_registry",
     "files",
     "policy",

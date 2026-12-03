@@ -4,9 +4,9 @@ import { P01, profileForChapter } from "../src/core/profiles.js";
 
 describe("chapter profiles", () => {
   test("P01 exposes exactly its fixed capabilities", () => {
-    expect([...P01.capabilities]).toEqual(["loop", "powershell"]);
+    expect([...P01.capabilities]).toEqual(["loop", "bash"]);
     expect(P01.capabilities.has("loop")).toBe(true);
-    expect(P01.capabilities.has("powershell")).toBe(true);
+    expect(P01.capabilities.has("bash")).toBe(true);
     const capabilities: ReadonlySet<string> = P01.capabilities;
     expect(capabilities.has("policy")).toBe(false);
   });

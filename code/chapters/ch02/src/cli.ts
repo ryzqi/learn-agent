@@ -35,7 +35,7 @@ class TerminalAuthorizer implements ToolAuthorizer {
       return { allowed: true, reason: "This tool effect does not require approval" };
     }
     stderr.write(`\n工具调用需要批准: ${definition.name}\n`);
-    stderr.write("原因: PowerShell command execution requires explicit approval.\n");
+    stderr.write("原因: Bash command execution requires explicit approval.\n");
     stderr.write(`参数: ${JSON.stringify(prepared.arguments)}\n`);
     if (!stdin.isTTY) {
       stderr.write("无交互输入，默认拒绝。\n");

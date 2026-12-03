@@ -1,4 +1,4 @@
-import { PowerShellRunner } from "./adapters/powershell.js";
+import { BashRunner } from "./adapters/bash.js";
 import type { CommandRunner } from "./core/commands.js";
 import { AgentRunner } from "./core/loop.js";
 import type { ToolAuthorizer } from "./core/loop.js";
@@ -22,7 +22,7 @@ export interface BuildDependencies {
   readonly model: ModelClient;
   // 绝对或相对工作目录最终由 AgentRunner 规范化并传给工具。
   readonly workspace: string;
-  // 未注入时才创建真实 PowerShell 适配器，避免测试依赖进程。
+  // 未注入时才创建真实 Bash 适配器，避免测试依赖进程。
   readonly commandRunner?: CommandRunner;
   // 可选人工授权边界；未提供时按本章最小循环直接执行工具。
   readonly authorizer?: ToolAuthorizer;
@@ -41,9 +41,7 @@ export function buildAgent(profile: ChapterProfile, dependencies: BuildDependenc
   return new AgentRunner({
     model: dependencies.model,
     tools: createChapterOneTools(
-      dependencies.commandRunner === undefined
-        ? new PowerShellRunner()
-        : dependencies.commandRunner,
+      dependencies.commandRunner === undefined ? new BashRunner() : dependencies.commandRunner,
     ),
     systemPrompt: SYSTEM_PROMPT,
     workspace: dependencies.workspace,

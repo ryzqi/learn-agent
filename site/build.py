@@ -258,7 +258,7 @@ def render_lab(number, lab):
 <section class="lab-card" aria-labelledby="lab-card-title">
   <p class="section-label">动手 / LAB</p>
   <h3 id="lab-card-title">在本机复现</h3>
-  <p>在仓库的 <code>code/</code> 目录先运行 <code>npm ci</code>。实验先打印运行结果，再跑回归断言，无需 API Key。</p>
+  <p>在 Bash 中进入仓库的 <code>code/</code> 目录，先运行 <code>npm ci</code>。实验先打印运行结果，再跑回归断言，无需 API Key。</p>
   <div class="lab-terminal"><code class="lab-command" data-copy-text>npm run demo -- {number:02}</code></div>
   <ol>{checks}</ol>
   <div class="source-links"><a href="{example_url}">运行示例 →</a><a href="{source}">回归断言 →</a></div>

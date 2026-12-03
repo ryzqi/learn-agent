@@ -47,7 +47,7 @@ Agent Loop
 
 | 章 | 主题 | 本章新增的关键能力 |
 | ---: | --- | --- |
-| [1](<./1. Agent Loop：一个循环，就是模型与真实世界之间的全部距离（Agent架构实操一）.md>) | Agent Loop | `loop`、`powershell`：模型请求、工具结果、继续/结束的最小循环 |
+| [1](<./1. Agent Loop：一个循环，就是模型与真实世界之间的全部距离（Agent架构实操一）.md>) | Agent Loop | `loop`、`bash`：模型请求、工具结果、继续/结束的最小循环 |
 | [2](<./2. 给 Agent 加一个工具，只需要加一行（Agent架构实操二）.md>) | 工具与文件 | `tool_registry`、`files`：注册表、Zod 输入、workspace 安全路径、读写文件 |
 | [3](<./3. 深度拆解复刻 Claude Code 权限系统：如何实现生产级的 Agent 安全策略？（Agent架构实操三）.md>) | 权限系统 | `policy`：审批、审计、四态权限决定和统一工具错误边界 |
 | [4](<./4. 深度解析复刻 Claude Code ：顶级 AI Agent 是如何利用 Hook 解耦的？（Agent架构实操四）.md>) | Hook 解耦 | `hooks`：UserPromptSubmit、PreToolUse、PostToolUse、Stop 四个生命周期点 |
@@ -96,13 +96,14 @@ code/
 
 ### 1. 准备环境
 
-- Windows 11 示例命令统一使用 PowerShell。
+- 在 Bash 中运行所有命令。Linux 和 macOS 直接打开 Bash（macOS 默认终端也可输入 `bash`）；Windows 推荐使用 [WSL](https://learn.microsoft.com/zh-cn/windows/wsl/setup/environment)，并在 WSL 内安装 Node.js 和 Git。
 - 建议使用 Node.js 24 LTS；若使用 Node.js 22，请选 22.13.0 或更高的 22.x 版本。旧版 Node.js 20 不满足当前锁定的 SDK 和测试依赖要求。
-- 第 18 章等涉及 Worktree 的本地练习需要 Git。真实 Windows PowerShell 工具和离线替身是不同的入口。Linux/macOS 仍可跑各章离线实验；测试套件会标出仅在 Windows 执行的 3 个 PowerShell 集成测试。
-- 在 `code/` 中安装依赖：
+- 涉及 Worktree 的练习需要 Git。若使用 Git Bash 和 Windows 原生 Node.js，并且运行器无法找到正确的 Bash，可在同一个 Git Bash 终端运行 `export AGENT_BASH_PATH="$(cygpath -w "$BASH")"`，然后运行教程命令。WSL 和 macOS/Linux 通常无需设置。
+- 实际启动 Bash 的集成测试需要系统装好 Bash；部分离线实验会用进程替身，不访问模型服务。
+- 用 `bash --version`、`node --version` 和 `git --version` 检查环境，然后从仓库根目录进入 `code/` 安装依赖：
 
-```powershell
-Set-Location '.\code'
+```bash
+cd ./code
 npm ci
 ```
 
@@ -110,7 +111,7 @@ npm ci
 
 第一次学 Agent，可以先用网页的「下一步」看一轮输入、处理和结果；再在 `code/` 目录运行离线实验。正文中的完整推导、实现和排错可以按需要回看：
 
-```powershell
+```bash
 npm run demo -- 01
 npm run demo -- 02
 ```
@@ -121,10 +122,10 @@ npm run demo -- 02
 
 真实模型运行需要配置 `.env`。先复制模板，第 1–10 章填写前三个变量；第 11 章开始另需 `OPENAI_FALLBACK_MODEL`：
 
-```powershell
-if (-not (Test-Path '.env')) {
-  Copy-Item '.env.example' '.env'
-}
+```bash
+if [ ! -e .env ] && [ ! -L .env ]; then
+  cp .env.example .env
+fi
 ```
 
 ```text
@@ -140,14 +141,14 @@ OPENAI_FALLBACK_MODEL=
 
 每章都有固定 npm script。下面从第 1 章和第 20 章举例：
 
-```powershell
+```bash
 npm run ch01 -- --prompt "列出当前目录"
 npm run ch20 -- --prompt "验证完整 Harness 的动态上下文、MCP 边界和资源关闭"
 ```
 
 也可以通过统一入口选择章节：
 
-```powershell
+```bash
 npm run agent-tutorial -- run --chapter 12 --prompt "建立 schema、endpoints、tests 和 docs 的任务依赖"
 ```
 
@@ -155,7 +156,7 @@ npm run agent-tutorial -- run --chapter 12 --prompt "建立 schema、endpoints�
 
 从 `code/` 执行：
 
-```powershell
+```bash
 npm run typecheck
 npm run test:ch01
 npm run test:ch20

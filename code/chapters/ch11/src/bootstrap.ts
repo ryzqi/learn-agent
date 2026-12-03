@@ -1,6 +1,6 @@
 // 组合根：按章节能力选择基础设施、工具集、权限策略、Hook、TODO 观察器和 Skill 目录。
 import { NodeWorkspaceFileSystem } from "./adapters/filesystem.js";
-import { PowerShellRunner } from "./adapters/powershell.js";
+import { BashRunner } from "./adapters/bash.js";
 import type { CommandRunner } from "./core/commands.js";
 import type { WorkspaceFileSystem } from "./core/filesystem.js";
 import { HookRegistry } from "./core/hooks.js";
@@ -67,7 +67,7 @@ export function buildAgent(profile: ChapterProfile, dependencies: BuildDependenc
     throw new Error("recoveryConfig is required for chapter 11 or later");
   }
   const commandRunner =
-    dependencies.commandRunner === undefined ? new PowerShellRunner() : dependencies.commandRunner;
+    dependencies.commandRunner === undefined ? new BashRunner() : dependencies.commandRunner;
   const fileSystem =
     dependencies.fileSystem === undefined ? new NodeWorkspaceFileSystem() : dependencies.fileSystem;
   const standardTools = createStandardTools(profile, commandRunner, fileSystem);

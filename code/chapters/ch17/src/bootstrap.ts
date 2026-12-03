@@ -1,6 +1,6 @@
 // 组合根：按章节能力选择基础设施、工具集、权限策略、Hook、TODO、Skill、后台/Cron/队友/协议运行时；P17 追加 SQLite 任务认领与 work-stealing 共享依赖。
 import { NodeWorkspaceFileSystem } from "./adapters/filesystem.js";
-import { PowerShellRunner } from "./adapters/powershell.js";
+import { BashRunner } from "./adapters/bash.js";
 import type { CommandRunner } from "./core/commands.js";
 import type { WorkspaceFileSystem } from "./core/filesystem.js";
 import { HookRegistry } from "./core/hooks.js";
@@ -155,7 +155,7 @@ export function buildAgent(profile: ChapterProfile, dependencies: BuildDependenc
     );
   }
   const commandRunner =
-    dependencies.commandRunner === undefined ? new PowerShellRunner() : dependencies.commandRunner;
+    dependencies.commandRunner === undefined ? new BashRunner() : dependencies.commandRunner;
   const fileSystem =
     dependencies.fileSystem === undefined ? new NodeWorkspaceFileSystem() : dependencies.fileSystem;
   const standardTools = createStandardTools(

@@ -1,6 +1,6 @@
 // 组合根：按章节能力选择基础设施、工具集、权限策略、Hook 和 TODO 观察器。
 import { NodeWorkspaceFileSystem } from "./adapters/filesystem.js";
-import { PowerShellRunner } from "./adapters/powershell.js";
+import { BashRunner } from "./adapters/bash.js";
 import type { CommandRunner } from "./core/commands.js";
 import type { WorkspaceFileSystem } from "./core/filesystem.js";
 import type { HookRegistry } from "./core/hooks.js";
@@ -25,7 +25,7 @@ export interface BuildDependencies {
   readonly model: ModelClient;
   // workspace 同时传给工具上下文和文件系统边界，是一次运行的根目录。
   readonly workspace: string;
-  // 未注入时使用真实 PowerShell；测试可替换为可控执行器。
+  // 未注入时使用真实 Bash；测试可替换为可控执行器。
   readonly commandRunner?: CommandRunner;
   // 未注入时创建 Node 文件系统适配器，调用方可提供内存实现隔离副作用。
   readonly fileSystem?: WorkspaceFileSystem;
@@ -49,7 +49,7 @@ export function buildAgent(profile: ChapterProfile, dependencies: BuildDependenc
     throw new Error("hooks require chapter 4 or later");
   }
   const commandRunner =
-    dependencies.commandRunner === undefined ? new PowerShellRunner() : dependencies.commandRunner;
+    dependencies.commandRunner === undefined ? new BashRunner() : dependencies.commandRunner;
   const fileSystem =
     dependencies.fileSystem === undefined ? new NodeWorkspaceFileSystem() : dependencies.fileSystem;
   const tools =

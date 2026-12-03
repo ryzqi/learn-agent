@@ -3,9 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { z } from "zod";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
-import { PowerShellRunner } from "../src/adapters/powershell.js";
+import { BashRunner } from "../src/adapters/bash.js";
 import { toolCall } from "../src/core/messages.js";
 import type { ToolContext } from "../src/core/tools.js";
 import { ToolRegistry } from "../src/core/tools.js";
@@ -23,45 +23,69 @@ async function execute(result: ConstructorParameters<typeof FakeCommandRunner>[0
   );
 }
 
-// 真实适配器使用 Windows 自带的 powershell.exe；替身测试仍在所有平台运行。
-const windowsTest = test.runIf(process.platform === "win32");
-
 describe("shell tool", () => {
-  windowsTest(
-    "the real runner uses the requested cwd and captures both UTF-8 streams",
-    async () => {
-      const workspace = await mkdtemp(join(tmpdir(), "agent-tutorial-ch01-"));
-      try {
-        // 用相对路径读取真实文件验证 cwd，避免 Windows 短路径与长路径的拼写差异。
-        await writeFile(join(workspace, "cwd-marker.txt"), "workspace marker", "utf8");
-        const result = await new PowerShellRunner().run(
-          "Get-Content -LiteralPath './cwd-marker.txt'; Write-Output '中文'; [Console]::Error.WriteLine('错误')",
-          workspace,
-        );
-
-        expect(result.exitCode).toBe(0);
-        expect(result.timedOut).toBe(false);
-        expect(result.output).toContain("workspace marker");
-        expect(result.output).toContain("中文");
-        expect(result.output).toContain("错误");
-      } finally {
-        await rm(workspace, { recursive: true, force: true });
-      }
-    },
-  );
-
-  windowsTest(
-    "the real runner terminates a timed-out process and returns partial output",
-    async () => {
-      const result = await new PowerShellRunner().run(
-        "Write-Output 'started'; Start-Sleep -Seconds 5",
-        process.cwd(),
-        100,
+  test("the real runner uses the requested cwd and captures both UTF-8 streams", async () => {
+    const workspace = await mkdtemp(join(tmpdir(), "agent-tutorial-ch01-"));
+    try {
+      // 用相对路径读取真实文件验证 cwd，避免 Windows 短路径与长路径的拼写差异。
+      await writeFile(join(workspace, "cwd-marker.txt"), "workspace marker", "utf8");
+      const result = await new BashRunner().run(
+        "cat './cwd-marker.txt'; printf '\\n%s\\n' '中文'; printf '%s\\n' '错误' >&2",
+        workspace,
       );
 
-      expect(result.timedOut).toBe(true);
-      expect(result.exitCode).not.toBe(0);
+      expect(result.exitCode).toBe(0);
+      expect(result.timedOut).toBe(false);
+      expect(result.output).toContain("workspace marker");
+      expect(result.output).toContain("中文");
+      expect(result.output).toContain("错误");
+    } finally {
+      await rm(workspace, { recursive: true, force: true });
+    }
+  });
+
+  test("the real runner terminates a timed-out process and returns partial output", async () => {
+    const result = await new BashRunner().run(
+      "printf '%s\\n' 'started'; exec sleep 5",
+      process.cwd(),
+      100,
+    );
+
+    expect(result.timedOut).toBe(true);
+    expect(result.exitCode).not.toBe(0);
+  });
+
+  test("does not source BASH_ENV for a noninteractive command", async () => {
+    const workspace = await mkdtemp(join(tmpdir(), "agent-tutorial-bash-startup-"));
+    try {
+      const startup = join(workspace, "startup.sh");
+      await writeFile(startup, "printf '%s\\n' 'unexpected startup'\n", "utf8");
+      vi.stubEnv("BASH_ENV", startup);
+      const result = await new BashRunner().run("printf '%s\\n' 'command only'", workspace);
+      expect(result).toEqual({
+        output: "command only",
+        exitCode: 0,
+        timedOut: false,
+        truncated: false,
+      });
+    } finally {
+      vi.unstubAllEnvs();
+      await rm(workspace, { recursive: true, force: true });
+    }
+  });
+
+  test("preserves a nonzero Bash exit status", async () => {
+    const result = await new BashRunner().run("printf '%s\\n' 'failed' >&2; exit 7", process.cwd());
+    expect(result).toEqual({ output: "failed", exitCode: 7, timedOut: false, truncated: false });
+  });
+
+  test.runIf(process.platform !== "win32")(
+    "returns at the deadline even when a POSIX child inherits stdout",
+    async () => {
+      const result = await new BashRunner().run("sleep 5 & wait", process.cwd(), 150);
+      expect(result).toMatchObject({ timedOut: true, exitCode: 1 });
     },
+    2_500,
   );
 
   test("reports timeout and preserves the captured output", async () => {
@@ -83,7 +107,7 @@ describe("shell tool", () => {
 
   test("normalizes process start failures without leaking their details", async () => {
     await expect(execute(new Error("secret executable path"))).resolves.toEqual({
-      content: "Error [shell_start_failed]: PowerShell process could not be started",
+      content: "Error [shell_start_failed]: Bash process could not be started",
       isError: true,
       errorCode: "shell_start_failed",
     });
@@ -110,9 +134,9 @@ describe("shell tool", () => {
     });
   });
 
-  windowsTest("truncates real output at the configured character limit", async () => {
-    const result = await new PowerShellRunner({ outputLimit: 5 }).run(
-      "Write-Output '123456789'",
+  test("truncates real output at the configured character limit", async () => {
+    const result = await new BashRunner({ outputLimit: 5 }).run(
+      "printf '%s\\n' '123456789'",
       process.cwd(),
     );
 

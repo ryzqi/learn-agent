@@ -22,7 +22,7 @@ const backgroundShellInputSchema = z.strictObject({
 });
 
 export interface BackgroundShellInput {
-  // 交给 PowerShellRunner 的原始命令文本。
+  // 交给 BashRunner 的原始命令文本。
   readonly command: string;
   // true/false 显式决定调度方式；null 或缺失时允许关键词启发式判断。
   readonly run_in_background?: boolean | null;
@@ -36,7 +36,7 @@ export function createShellTool(
   // background 标记让 Dispatcher 可选择后台提交；同步章节仍按原样直接执行。
   return {
     name: "shell",
-    description: "Run a PowerShell command in the current workspace.",
+    description: "Run a Bash command in the current workspace.",
     inputSchema: background ? backgroundShellInputSchema : shellInputSchema,
     effect: "execute",
     ...(background ? { concurrency: "background_eligible" as const } : {}),
@@ -45,7 +45,7 @@ export function createShellTool(
       try {
         result = await commandRunner.run(command, context.workspace);
       } catch {
-        return toolError("shell_start_failed", "PowerShell process could not be started");
+        return toolError("shell_start_failed", "Bash process could not be started");
       }
 
       // 保留有限输出和超时状态，模型可据此决定是否调整命令。
@@ -57,10 +57,7 @@ export function createShellTool(
         return toolError("shell_timeout", output);
       }
       if (result.exitCode !== 0) {
-        return toolError(
-          "shell_failed",
-          `PowerShell exited with code ${result.exitCode}\n${output}`,
-        );
+        return toolError("shell_failed", `Bash exited with code ${result.exitCode}\n${output}`);
       }
       return toolSuccess(output);
     },

@@ -176,12 +176,12 @@ async function workspace(): Promise<string> {
 
 describe("chapter 13 background runtime", () => {
   test("explicit background flags take precedence over the slow-command heuristic", () => {
-    expect(shouldRunInBackground({ command: "Write-Output quick", run_in_background: true })).toBe(
-      true,
-    );
+    expect(
+      shouldRunInBackground({ command: "printf '%s\\n' quick", run_in_background: true }),
+    ).toBe(true);
     expect(shouldRunInBackground({ command: "npm install", run_in_background: false })).toBe(false);
     expect(shouldRunInBackground({ command: "npm install", run_in_background: null })).toBe(true);
-    expect(shouldRunInBackground({ command: "Get-ChildItem" })).toBe(false);
+    expect(shouldRunInBackground({ command: "ls -la" })).toBe(false);
   });
 
   test("event inbox rejects untyped values", () => {

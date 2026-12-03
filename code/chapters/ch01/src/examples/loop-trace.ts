@@ -6,7 +6,7 @@ import { P01 } from "../core/profiles.js";
 
 export async function runLoopTrace(allow: boolean): Promise<readonly string[]> {
   const trace: string[] = [];
-  const command = "Write-Output 42";
+  const command = "printf '%s\\n' 42";
   const callId = "call-1";
   let turn = 0;
   let executions = 0;
@@ -52,7 +52,7 @@ export async function runLoopTrace(allow: boolean): Promise<readonly string[]> {
     async run(actualCommand) {
       if (actualCommand !== command) throw new Error("离线示例只接受固定命令");
       executions += 1;
-      trace.push("第 1 轮  程序 → 工具：用替身返回 42（未启动 PowerShell）");
+      trace.push("第 1 轮  程序 → 工具：用替身返回 42（未启动 Bash）");
       return { output: "42", exitCode: 0, timedOut: false, truncated: false };
     },
   };
@@ -67,7 +67,7 @@ export async function runLoopTrace(allow: boolean): Promise<readonly string[]> {
       },
     },
   });
-  const run = await agent.run("运行 Write-Output 42，并告诉我结果");
+  const run = await agent.run(`运行 ${command}，并告诉我结果`);
   validateToolPairing(run.history);
   if (turn !== 2 || executions !== (allow ? 1 : 0)) {
     throw new Error("模型轮次或工具执行次数不符合预期");

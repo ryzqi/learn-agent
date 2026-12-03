@@ -1,7 +1,7 @@
 // 章节能力清单：每个 profile 都是冻结单例，组合根据此决定启用的运行时边界。
 export type Capability =
   | "loop"
-  | "powershell"
+  | "bash"
   | "tool_registry"
   | "files"
   | "policy"
@@ -79,7 +79,7 @@ class CapabilitySet implements ReadonlySet<Capability> {
 
 // 每章只声明新增能力；后续章节通过累计 PROFILE_DELTAS 得到完整档案。
 const PROFILE_DELTAS = [
-  ["loop", "powershell"],
+  ["loop", "bash"],
   ["tool_registry", "files"],
   ["policy"],
   ["hooks"],

@@ -4,7 +4,7 @@
  * CapabilitySet 只暴露只读接口，防止调用方通过类型断言修改白名单。
  */
 // Profile 是章节能力白名单；P02 只比 P01 新增工具注册与文件访问。
-export type Capability = "loop" | "powershell" | "tool_registry" | "files";
+export type Capability = "loop" | "bash" | "tool_registry" | "files";
 
 export interface ChapterProfile {
   // 固定章节号，组合根据此拒绝能力越级。
@@ -63,16 +63,16 @@ class CapabilitySet implements ReadonlySet<Capability> {
   }
 }
 
-// 第 1 章冻结 profile，仅包含循环和 PowerShell。
+// 第 1 章冻结 profile，仅包含循环和 Bash。
 export const P01: ChapterProfile = Object.freeze({
   chapter: 1,
-  capabilities: new CapabilitySet(["loop", "powershell"]),
+  capabilities: new CapabilitySet(["loop", "bash"]),
 });
 
 // 第 2 章在 P01 基础上开启注册表和文件系统工具。
 export const P02: ChapterProfile = Object.freeze({
   chapter: 2,
-  capabilities: new CapabilitySet(["loop", "powershell", "tool_registry", "files"]),
+  capabilities: new CapabilitySet(["loop", "bash", "tool_registry", "files"]),
 });
 
 // 返回唯一冻结 profile，拒绝无效或尚未迁移的章节号。

@@ -33,13 +33,18 @@ jobs:
       - run: npm test -- --maxWorkers=3
       - run: npm run verify:snapshot-drift
 
-  verify-windows-shell:
-    runs-on: windows-latest
+  verify-bash:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     permissions:
       contents: read
     defaults:
       run:
         working-directory: code
+        shell: bash
     steps:
       - uses: actions/checkout@v6
         with:
@@ -48,7 +53,12 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci
-      - run: npm exec --no -- vitest run chapters/ch20/tests/shell-tool.test.ts
+      - name: Run actual Bash subprocess checks
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            export AGENT_BASH_PATH="$(cygpath -w "$BASH")"
+          fi
+          npm exec --no -- vitest run chapters/ch20/tests/shell-tool.test.ts
 
   build:
     runs-on: ubuntu-latest
@@ -69,7 +79,7 @@ jobs:
           path: ${{ runner.temp }}/learn-agent
 
   deploy:
-    needs: [build, verify-tutorial, verify-windows-shell]
+    needs: [build, verify-tutorial, verify-bash]
     runs-on: ubuntu-latest
     permissions:
       pages: write

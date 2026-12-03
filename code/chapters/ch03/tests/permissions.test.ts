@@ -254,7 +254,7 @@ describe("permission policy", () => {
   });
 
   test("shell defaults to ask while reads and passthrough safely default to allow", async () => {
-    const shell = preparedCall("shell", "execute", '{"command":"Get-Location"}');
+    const shell = preparedCall("shell", "execute", '{"command":"pwd"}');
     const read = preparedCall("read_file", "read", '{"path":"notes.txt"}');
     const deniedShell = await new PermissionPolicy().decide(requestFor(shell));
     const approval = new RecordingApprovalProvider(
