@@ -15,11 +15,11 @@ ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 REPO = "https://github.com/ryzqi/learn-agent"
 PHASES = [
-    (1, "执行基础"),
-    (5, "上下文与知识"),
-    (11, "可靠执行与任务系统"),
-    (15, "多 Agent 协作与隔离"),
-    (19, "动态扩展与总装"),
+    (1, "执行基础", "让一次工具调用从请求走到结果。"),
+    (5, "上下文与知识", "让计划、知识和记忆在需要时进入上下文。"),
+    (11, "可靠执行与任务系统", "让任务在限流、中断和定时触发之后仍有据可查。"),
+    (15, "多 Agent 协作与隔离", "让队友能交接、认领，并在独立目录工作。"),
+    (19, "动态扩展与总装", "接入 MCP，再验证整个运行时怎样工作和退出。"),
 ]
 
 
@@ -29,24 +29,27 @@ def asset_url(name):
     return f"./{name}?v={version}"
 
 
-def page(title, content):
+def page(title, content, description):
     return f"""<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{escape(title)} · Agent 架构实操</title>
+<meta name="description" content="{escape(description, quote=True)}">
 <link rel="stylesheet" href="{asset_url('reader.css')}">
 <script src="{asset_url('reader.js')}" defer></script>
 </head>
 <body>
 <a href="#main" class="skip">跳到主要内容</a>
 <header class="top"><div class="top-inner">
-<a class="brand" href="./index.html"><span>↳</span> Agent 架构实操</a>
-<a href="{REPO}">GitHub ↗</a>
-</div></header>
+<a class="brand" href="./index.html"><span class="brand-mark" aria-hidden="true">A↗</span> Agent 架构实操</a>
+<nav class="top-links" aria-label="站点导航">
+<a href="./index.html#curriculum">章节</a><a href="{REPO}">GitHub <span aria-hidden="true">→</span></a>
+</nav>
+</div><div class="reading-progress" data-reading-progress aria-hidden="true"></div></header>
 {content}
-<footer>Agent 架构实操 · <a href="{REPO}">教程仓库</a></footer>
+<footer><span>Agent 架构实操</span> <a href="{REPO}/blob/master/docs/review.md">逐章更新说明 →</a> <a href="{REPO}">源码与许可 →</a></footer>
 </body>
 </html>
 """
@@ -129,37 +132,70 @@ def heading_text(inlines):
 
 def index(articles, guides):
     sections = []
-    for position, (start, label) in enumerate(PHASES):
-        end = PHASES[position + 1][0] if position + 1 < len(PHASES) else len(articles) + 1
+    shortcuts = []
+    for position, (start, label, description) in enumerate(PHASES, 1):
+        end = PHASES[position][0] - 1 if position < len(PHASES) else len(articles)
+        slug = f"phase-{position}"
+        shortcuts.append(f'<a href="#{slug}">{label}</a>')
         cards = []
-        for number in range(start, end):
-            guide = guides.get(number)
-            original = articles[number]
-            if guide:
-                title = guide["title"]
-                intro = guide["intro"]
-                url = chapter_url(number)
-                action = "开始阅读 →"
-            else:
-                title = re.sub(r"（Agent架构实操[^）]+）$", "", original.stem.split(". ", 1)[1])
-                intro = ""
-                url = article_url(original)
-                action = "阅读原文 ↗"
+        for number in range(start, end + 1):
+            guide = guides[number]
+            intro = escape(guide["intro"])
+            title = escape(guide["title"])
             cards.append(
-                f'<a class="chapter-card" href="{url}"><span class="num">{number:02}</span>'
-                f'<h3>{escape(title)}</h3><p>{escape(intro)}</p><span class="card-action">{action}</span></a>'
+                f'<a class="chapter-card" data-chapter="{number}" href="{chapter_url(number)}">'
+                f'<span class="num">CH {number:02}</span>'
+                f'<h3>{title}</h3><p>{intro}</p>'
+                '<span class="card-action">进入章节 <span aria-hidden="true">→</span></span></a>'
             )
-        sections.append(f'<section class="phase"><h2>{label}</h2><div class="cards">{"".join(cards)}</div></section>')
+        sections.append(f"""
+<section class="phase" id="{slug}" data-phase>
+  <header class="phase-head">
+    <span class="phase-index" aria-hidden="true">{position:02}</span>
+    <div><p class="phase-range">第 {start:02}–{end:02} 章</p>
+    <h2>{label}</h2><p>{description}</p></div>
+  </header>
+  <div class="cards">{"".join(cards)}</div>
+</section>""")
+    description = "20 章中文教程：用 TypeScript 亲手搭建 AI Agent 的执行、权限、记忆与调度系统。"
     return page("课程目录", f"""
 <main id="main" class="home">
-<div class="home-hero">
-<p class="kicker">20 章中文教程 · TypeScript</p>
-<h1>从零构建<br>AI Agent Harness</h1>
-<p class="home-lead">从模型第一次调用工具开始，逐步加入权限、记忆、任务调度和多 Agent 协作。每章先看演示、跑实验，再读完整正文。</p>
-<a class="primary" href="{chapter_url(1)}">从 Agent Loop 开始 <span aria-hidden="true">→</span></a>
+<header class="home-hero">
+  <div class="hero-copy">
+    <p class="kicker"><span class="signal-dot"></span> 开源课程 <span> / </span> TYPESCRIPT</p>
+    <h1>亲手搭建<br><em>Agent Harness</em></h1>
+    <p class="home-lead">模型决定下一步，Harness 把决定变成可验证的结果。跟着 20 章完整教程，从第一次工具调用走到权限、记忆、协作与 MCP。</p>
+    <div class="hero-links"><a class="primary" href="{chapter_url(1)}">从第 1 章开始 <span aria-hidden="true">→</span></a>
+    <a href="#curriculum">浏览课程路线</a></div>
+  </div>
+  <figure class="hero-trace">
+    <div class="trace-top"><span class="trace-dots" aria-hidden="true">● ● ●</span><span>SESSION / 001</span><span>离线示意</span></div>
+    <ol>
+      <li><span class="trace-no">01</span><div><span>模型提出请求</span><code>tool_call · call-1</code></div></li>
+      <li><span class="trace-no">02</span><div><span>运行时校验并执行</span><code>policy: allow · result: 42</code></div></li>
+      <li><span class="trace-no">03</span><div><span>用原编号把结果交还模型</span><code>tool_result · call-1</code></div></li>
+    </ol>
+    <figcaption>第 1 章的最小循环：请求、执行、回填。</figcaption>
+  </figure>
+</header>
+<div class="course-facts" aria-label="课程内容">
+  <div><strong>20</strong><span>章完整正文</span></div>
+  <div><strong>05</strong><span>个学习阶段</span></div>
+  <div><strong>20</strong><span>个离线实验</span></div>
 </div>
-{"".join(sections)}
-</main>""")
+<section id="curriculum" class="curriculum" aria-labelledby="curriculum-title">
+  <div class="curriculum-head">
+    <div><p class="kicker">课程路线</p><h2 id="curriculum-title">每一章，多实现一项能力</h2></div>
+    <div class="chapter-search" data-chapter-search hidden>
+      <label for="chapter-query">查找章节</label>
+      <input type="search" id="chapter-query" placeholder="例如：权限、MCP、03" aria-controls="chapter-list">
+    </div>
+  </div>
+  <nav class="phase-nav" aria-label="按阶段跳转">{"".join(shortcuts)}</nav>
+  <p data-search-status role="status" hidden></p>
+  <div id="chapter-list">{"".join(sections)}</div>
+</section>
+</main>""", description)
 
 
 def render_flow(flow, steps, actors=None):
@@ -188,6 +224,7 @@ def render_flow(flow, steps, actors=None):
 <div class="flow" data-flow hidden>
   <div class="flow-heading"><strong>这一步发生了什么？</strong><span data-flow-count></span></div>
   <ul class="flow-actors" aria-label="演示角色" style="--actor-count: {len(actors)}">{nodes}</ul>
+  <div class="flow-track" aria-hidden="true"><span data-flow-from></span><i></i><span data-flow-to></span></div>
   <p class="flow-route" role="status" data-flow-route></p>
   <div class="flow-controls" role="group" aria-label="演示播放控制">
     <button type="button" data-flow-prev>上一步</button>
@@ -212,13 +249,19 @@ def render_lab(number, lab):
         raise ValueError(f"Chapter {number:02} has no valid lab observations.")
     checks = "".join(f"<li>{escape(item)}</li>" for item in observations)
     source = f"{REPO}/blob/master/code/{quote(test)}"
+    filename = "print-loop-trace.ts" if number == 1 else "tutorial-demo.ts"
+    example = f"chapters/ch{number:02}/src/examples/{filename}"
+    if not (ROOT / "code" / example).is_file():
+        raise ValueError(f"Chapter {number:02} example not found: {example}")
+    example_url = f"{REPO}/blob/master/code/{quote(example)}"
     return f"""
 <section class="lab-card" aria-labelledby="lab-card-title">
+  <p class="section-label">动手 / LAB</p>
   <h3 id="lab-card-title">在本机复现</h3>
-  <p>在仓库的 <code>code/</code> 目录安装依赖后运行。无需 API Key。</p>
-  <code class="lab-command">npm run demo -- {number:02}</code>
+  <p>在仓库的 <code>code/</code> 目录先运行 <code>npm ci</code>。实验先打印运行结果，再跑回归断言，无需 API Key。</p>
+  <div class="lab-terminal"><code class="lab-command" data-copy-text>npm run demo -- {number:02}</code></div>
   <ol>{checks}</ol>
-  <a href="{source}">查看实际断言 ↗</a>
+  <div class="source-links"><a href="{example_url}">运行示例 →</a><a href="{source}">回归断言 →</a></div>
 </section>"""
 
 def chapter(number, guide, article, guides, published):
@@ -241,39 +284,44 @@ def chapter(number, guide, article, guides, published):
         for other, label in [(number - 1, "← 上一章"), (number + 1, "下一章 →")]
         if other in guides
     )
+    phase_number, phase_label, _ = next(phase for phase in reversed(PHASES) if phase[0] <= number)
+    phase_index = next(i for i, phase in enumerate(PHASES, 1) if phase[0] == phase_number)
     return page(guide["title"], f"""
 <main id="main" class="reader">
 <header class="chapter-hero">
-<p class="kicker"><a href="./index.html">课程目录</a> / 第 {number:02} 章</p>
-<h1>{escape(guide["title"])}</h1>
+<nav class="breadcrumbs" aria-label="章节路径"><a href="./index.html#curriculum">课程目录</a>
+<span aria-hidden="true">/</span><a href="./index.html#phase-{phase_index}">{phase_label}</a></nav>
+<div class="chapter-title"><span class="chapter-number">{number:02}<span> / 20</span></span><h1>{escape(guide["title"])}</h1></div>
 <p class="chapter-lead">{escape(guide["intro"])}</p>
 <div class="hero-links">
 <a class="primary" href="#walkthrough">看案例 <span aria-hidden="true">↓</span></a>
 <a href="#lab-card-title">跑离线实验</a>
 <a href="#article">阅读全文</a>
-<a href="{REPO}/tree/master/code/chapters/ch{number:02}">配套代码 ↗</a>
-<a href="{article_url(article)}">Markdown 原文 ↗</a>
+<a href="{REPO}/tree/master/code/chapters/ch{number:02}">配套代码 →</a>
+<a href="{article_url(article)}">Markdown 原文 →</a>
 </div>
 </header>
 <div class="reading-grid">
 <aside><nav aria-label="本章目录"><details class="toc">
 <summary>本章目录</summary>
-<ul><li><a href="#walkthrough">案例与自测</a></li>{toc}</ul>
+<ul><li><a href="#walkthrough">分步演示</a></li><li><a href="#lab-card-title">离线实验</a></li>{toc}</ul>
 </details></nav></aside>
 <div class="reading-column">
 <section class="walkthrough" id="walkthrough" aria-labelledby="walkthrough-title">
+<p class="section-label">观察 / TRACE</p>
 <h2 id="walkthrough-title">跟着案例走一遍</h2>
+<p class="walkthrough-lead">每一步都标出谁在行动，以及此刻的状态。</p>
 {flow}
 <ol class="steps">{"".join(steps)}</ol>
 {render_lab(number, guide.get("lab"))}
 <div class="quiz"><h3>读前自测</h3><p>{question}</p>
 <details><summary>查看答案</summary><p>{answer}</p></details></div>
 </section>
-<article class="prose" id="article" aria-label="教程正文">{html}</article>
+<article class="prose" id="article" aria-label="教程正文"><p class="section-label article-label">精读 / ARTICLE</p>{html}</article>
 <nav class="neighbors" aria-label="相邻章节">{neighbors}</nav>
 </div>
 </div>
-</main>""")
+</main>""", guide["intro"])
 
 
 def main():

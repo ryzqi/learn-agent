@@ -3,7 +3,7 @@ name: GitHub Pages
 on:
   push:
     branches: [master]
-    paths: ['*.md', 'site/**', '.github/workflows/pages.yml']
+    paths: ['*.md', 'code/**', 'site/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 concurrency:
@@ -11,22 +11,65 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verify-tutorial:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: code
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: code/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run demo -- --all
+      - run: npm test -- --maxWorkers=3
+      - run: npm run verify:snapshot-drift
+
+  verify-windows-shell:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: code
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm exec --no -- vitest run chapters/ch20/tests/shell-tool.test.ts
+
   build:
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Install Pandoc
         run: sudo apt-get update && sudo apt-get install --yes pandoc
       - name: Build static tutorials
-        run: python3 site/build.py "$RUNNER_TEMP/learn-agent"
+        run: |
+          python3 site/build.py "$RUNNER_TEMP/learn-agent"
+          python3 site/verify.py "$RUNNER_TEMP/learn-agent"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: ${{ runner.temp }}/learn-agent
 
   deploy:
-    needs: build
+    needs: [build, verify-tutorial, verify-windows-shell]
     runs-on: ubuntu-latest
     permissions:
       pages: write

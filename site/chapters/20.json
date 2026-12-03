@@ -43,7 +43,7 @@
     ],
     [
       "连接成功",
-      "模型提出连接 fake 服务，运行时向注册表发布它提供的查询工具。",
+      "模型提出连接 fake 服务。审批替身同意后，运行时连接并发布查询工具；工具清单从下一轮开始更新。",
       "connect-p20 → fake"
     ],
     [
@@ -66,7 +66,7 @@
     "test": "chapters/ch20/tests/ch20-full-harness.test.ts",
     "filter": "combines dynamic context, MCP policy, pairing, and resource ownership",
     "observe": [
-      "MCP 新工具在第二次主请求出现，越界写入仍被拒绝。",
+      "审批允许连接后，MCP 新工具在第二次主请求出现，越界写入仍被拒绝。",
       "关闭顺序是 MCP、队友、Cron、后台监督器；重复关闭不增加调用。"
     ]
   },
