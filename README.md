@@ -2,8 +2,6 @@
 
 一套从零搭建生产级 AI Agent Harness 的 20 章中文教程。
 
-[在线可视化阅读](https://ryzqi.github.io/learn-agent/) · [第 1 章 Agent Loop](https://ryzqi.github.io/learn-agent/ch01.html)
-
 本教程不把 Agent 简化成“调用一次模型 API”。它从最小的 Agent Loop 开始，逐章补齐工具、文件、权限、Hook、计划、上下文、记忆、可靠性、任务调度、多 Agent 协作、Worktree 隔离和 MCP，最后把全部能力接回同一个完整 Harness。每章都有一篇文章和一份可运行的 TypeScript 快照，读者可以边读边运行、边测试边理解设计边界。
 
 ## 这套教程解决什么问题
@@ -97,26 +95,13 @@ code/
 ### 1. 准备环境
 
 - Windows 11 示例命令统一使用 PowerShell。
-- 建议使用 Node.js 24 LTS。锁定的测试依赖要求较新的 Node.js。可在 [Node.js 发布页](https://nodejs.org/en/about/previous-releases) 查看受支持版本。
+- Node.js `>=20.12`。
 - 在 `code/` 中安装依赖：
 
 ```powershell
-$TutorialCode = (Resolve-Path './code').Path
-Set-Location $TutorialCode
+Set-Location '.\code'
 npm ci
 ```
-
-### 2. 先跑离线实验
-
-每章的「从一个测试开始」都有输入、预期结果、测试片段和实现链接。在同一个 PowerShell 窗口里，可反复使用上一步设置的绝对路径变量 `$TutorialCode`。开新窗口时，从仓库根目录重新设置该变量。
-
-```powershell
-npm exec -- vitest run chapters/ch01/tests/ch01-loop.test.ts
-```
-
-测试使用模型和命令运行器替身，可以直接观察第二次模型请求如何带回工具输出。要实际调用模型时，再配置 `.env`。
-
-### 3. 运行单章
 
 真实模型运行需要配置 `.env`。先复制模板，再填写四个变量：
 
@@ -135,6 +120,8 @@ OPENAI_FALLBACK_MODEL=
 
 离线测试会注入模型和其他外部边界，不要求密钥或网络。没有凭据时，优先运行测试、类型检查和构建，不要把真实 OpenAI smoke test 当作必需门禁。
 
+### 2. 运行单章
+
 每章都有固定 npm script。下面从第 1 章和第 20 章举例：
 
 ```powershell
@@ -148,7 +135,7 @@ npm run ch20 -- --prompt "验证完整 Harness 的动态上下文、MCP 边界�
 npm run agent-tutorial -- run --chapter 12 --prompt "建立 schema、endpoints、tests 和 docs 的任务依赖"
 ```
 
-### 4. 验证实现
+### 3. 验证实现
 
 从 `code/` 执行：
 
@@ -183,18 +170,6 @@ npm run verify:snapshot-drift
 - [`shareAI-lab/learn-claude-code`](https://github.com/shareAI-lab/learn-claude-code)：从零构建 Claude Code 风格 agent harness 的累进教程。它把工具、知识、观察、动作接口、权限和单一 Agent Loop 放在同一 Harness 视角下。本教程借鉴其“每课只增加一个机制、最后重新集成”的教学方法，并结合 TypeScript、严格契约和本仓库的测试门禁重新实现。
 
 两份参考项目关注点不同：前者提供更宽的 Agent 原理、上下文、记忆、工具和多 Agent 视野；后者深入 Claude Code 风格 Harness 的内部机制。本教程把两种视角收敛为一条可运行的 20 章工程路线。
-
-## 构建可视化阅读网站
-
-安装 Python 3.9+ 和 Pandoc 后，在仓库根目录运行以下命令。在浏览器打开 `http://localhost:8000` 即可阅读。
-
-```powershell
-python site/build.py .site-preview
-python -m http.server 8000 --directory .site-preview
-```
-
-章节正文由根目录的 Markdown 构建，案例和自测位于 [`site/chapters/`](./site/chapters/)。
-GitHub Pages 的发布源设为 **GitHub Actions** 后，推送网站相关更改到 `master` 会触发部署，也可在 [GitHub Pages 工作流](https://github.com/ryzqi/learn-agent/actions/workflows/pages.yml) 手动运行。
 
 ## 讨论与反馈
 
