@@ -1,5 +1,3 @@
-import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, test, vi } from "vitest";
@@ -17,16 +15,15 @@ import type { McpConnection, McpConnectionFactory } from "../src/features/mcp-to
 import { toolCall, type ToolCall } from "../src/core/messages.js";
 import { ToolRegistry, type ToolContext, type ToolResult } from "../src/core/tools.js";
 
-const require = createRequire(import.meta.url);
 const demoScript = fileURLToPath(new URL("../src/mcp-servers/demo.ts", import.meta.url));
-const tsxCli = join(dirname(require.resolve("tsx")), "cli.mjs");
+const tsxModule = import.meta.resolve("tsx");
 const context: ToolContext = Object.freeze({ workspace: process.cwd(), identity: "lead" });
 
 function demoSpec(alias: string, label: string, toolTimeoutSeconds = 2): McpServerSpec {
   return new McpServerSpec({
     alias,
     command: process.execPath,
-    args: [tsxCli, demoScript, "--label", label],
+    args: ["--import", tsxModule, demoScript, "--label", label],
     toolPolicies: [
       new McpToolPolicy({ remoteName: "lookup", effect: "read" }),
       new McpToolPolicy({ remoteName: "fail", effect: "read" }),

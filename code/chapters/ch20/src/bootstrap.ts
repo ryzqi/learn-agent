@@ -506,18 +506,33 @@ function permissionPolicyForProfile(
   if (dependencies.auditSink === undefined) {
     throw new Error("auditSink is required for chapter 3 or later");
   }
-  return new PermissionPolicy({
-    rules: [
+  const rules: PermissionRule[] = [
+    new PermissionRule({
+      name: "confirm-file-write",
+      behavior: "ask",
+      reason: "File writes require explicit approval from chapter 3 onward",
+      matches: (request) => {
+        const name = request.prepared.definition?.name;
+        return name === "write_file" || name === "edit_file";
+      },
+    }),
+  ];
+  if (profile.capabilities.has("mcp")) {
+    // MCP 管理工具与远程 external 工具需要终端审批，规则只读取 source 与 effect。
+    rules.push(
       new PermissionRule({
-        name: "confirm-file-write",
+        name: "mcp-external-approval",
         behavior: "ask",
-        reason: "File writes require explicit approval from chapter 3 onward",
+        reason: "MCP external tools require terminal approval",
         matches: (request) => {
-          const name = request.prepared.definition?.name;
-          return name === "write_file" || name === "edit_file";
+          const definition = request.prepared.definition;
+          return definition?.source.startsWith("mcp:") === true && definition.effect === "external";
         },
       }),
-    ],
+    );
+  }
+  return new PermissionPolicy({
+    rules,
     approval: dependencies.approvalProvider,
     audit: dependencies.auditSink,
     writeBoundary: fileSystem,

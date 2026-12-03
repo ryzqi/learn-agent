@@ -556,12 +556,14 @@ class FakeConnection implements McpConnection {
 
 class FakeFactory implements McpConnectionFactory {
   readonly connection: FakeConnection;
+  openCalls = 0;
 
   constructor(connection: FakeConnection) {
     this.connection = connection;
   }
 
   async open(_spec: McpServerSpec, _signal?: AbortSignal): Promise<McpConnection> {
+    this.openCalls += 1;
     return this.connection;
   }
 }
@@ -603,19 +605,23 @@ async function writeContextSources(root: string): Promise<void> {
   );
 }
 
-function createRuntime(connection: FakeConnection): McpRuntime {
+function createRuntime(
+  connection: FakeConnection,
+  effect: "read" | "external" = "read",
+  factory = new FakeFactory(connection),
+): McpRuntime {
   return new McpRuntime({
     servers: [
       new McpServerSpec({
         alias: "fake",
         command: "unused",
         args: [],
-        toolPolicies: [new McpToolPolicy({ remoteName: "lookup", effect: "read" })],
+        toolPolicies: [new McpToolPolicy({ remoteName: "lookup", effect })],
         startupTimeoutSeconds: 1,
         toolTimeoutSeconds: 1,
       }),
     ],
-    connectionFactory: new FakeFactory(connection),
+    connectionFactory: factory,
     schemaValidator: new AjvMcpSchemaValidator(),
   });
 }
@@ -812,6 +818,78 @@ describe("chapter 20 full harness", () => {
       await rm(root, { recursive: true, force: true });
     }
   });
+
+  test.each(["deny-connect", "deny-remote", "allow-all"])(
+    "preserves P20 MCP external approvals (%s)",
+    async (scenario) => {
+      const root = await createRepository();
+      const connection = new FakeConnection();
+      const factory = new FakeFactory(connection);
+      const runtime = createRuntime(connection, "external", factory);
+      const approvals: string[] = [];
+      const approvalProvider: ApprovalProvider = {
+        async decide(request) {
+          const name = request.prepared.definition?.name;
+          if (name === undefined) throw new Error("expected prepared tool definition");
+          approvals.push(name);
+          const allowed =
+            scenario === "allow-all" || (scenario === "deny-remote" && name === "connect_mcp");
+          return new PermissionDecision(allowed ? "allow" : "deny", "test approval", "test");
+        },
+      };
+      let mainTurn = 0;
+      const model: ModelClient = {
+        async complete(request) {
+          if (request.tools.length > 0) {
+            mainTurn += 1;
+            if (mainTurn === 1) {
+              return {
+                message: assistantMessage(null, [
+                  toolCall("connect", "connect_mcp", '{"alias":"fake"}'),
+                ]),
+                finishReason: "tool_calls",
+              };
+            }
+            if (mainTurn === 2 && scenario !== "deny-connect") {
+              return {
+                message: assistantMessage(null, [
+                  toolCall("lookup", "mcp__fake__lookup", '{"query":"approved work"}'),
+                  toolCall("disconnect", "disconnect_mcp", '{"alias":"fake"}'),
+                ]),
+                finishReason: "tool_calls",
+              };
+            }
+          }
+          return { message: assistantMessage("done"), finishReason: "stop" };
+        },
+      };
+      const { dependencies } = await createDependencies(root, model, runtime, new HookRegistry());
+      const runner = buildAgent(P20, { ...dependencies, approvalProvider });
+      try {
+        const result = await runner.run("review a local MCP connection");
+        validateToolPairing(result.history);
+        const results = result.history.filter((message) => message.role === "tool");
+        expect(factory.openCalls).toBe(scenario === "deny-connect" ? 0 : 1);
+        expect(connection.callCalls).toBe(scenario === "allow-all" ? 1 : 0);
+        expect(connection.closeCalls).toBe(scenario === "allow-all" ? 1 : 0);
+        if (scenario === "deny-connect") {
+          expect(approvals).toEqual(["connect_mcp"]);
+          expect(results[0]?.content).toContain("permission_denied");
+        } else {
+          expect(approvals).toEqual(["connect_mcp", "mcp__fake__lookup", "disconnect_mcp"]);
+          const denials = results.filter((message) =>
+            message.content.includes("permission_denied"),
+          );
+          expect(denials.map((message) => message.toolCallId)).toEqual(
+            scenario === "deny-remote" ? ["lookup", "disconnect"] : [],
+          );
+        }
+      } finally {
+        await runner.close();
+        await rm(root, { recursive: true, force: true });
+      }
+    },
+  );
 
   test("persists a large MCP result while retaining TODO and DAG state", async () => {
     const root = await createRepository();

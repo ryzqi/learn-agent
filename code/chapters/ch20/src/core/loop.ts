@@ -119,7 +119,7 @@ export interface RuntimeEventPump {
   ready?(): Promise<void>;
 }
 
-// Harness 托管的异步资源统一暴露关闭协议，Agent 退出时按注册顺序释放。
+// Harness 托管的异步资源统一暴露关闭协议，Agent 退出时按注册逆序释放。
 export interface AsyncResource {
   close(): Promise<void>;
 }
@@ -159,8 +159,8 @@ export class AgentRunner {
   readonly #toolContextProvider: ToolContextProvider | undefined;
   // EventPump 可选接收后台终态；未注入时保持 P01-P12 的同步 Agent Loop。
   readonly #eventPump: RuntimeEventPump | undefined;
-  // 外部资源以冻结数组保存，关闭时按逆序执行，保证依赖方先于被依赖方释放。
-  readonly #resources: readonly AsyncResource[];
+  // 按注册逆序保存待释放资源；每个成功关闭的对象立即移除。
+  readonly #pendingResourceCloses: Set<AsyncResource>;
   readonly #history: ChatMessage[] = [];
   // 事件 id 去重表：同一后台事件只能作为一条 user message 注入一次 canonical history。
   readonly #seenEventIds = new Set<string>();
@@ -172,6 +172,7 @@ export class AgentRunner {
   #running = false;
   #closed = false;
   #closing = false;
+  #closeRequested = false;
 
   constructor(options: AgentRunnerOptions) {
     const maxTurns = options.maxTurns === undefined ? 20 : options.maxTurns;
@@ -260,7 +261,7 @@ export class AgentRunner {
     // P18 提供器在构造期解析工作区根，工具上下文只允许落在 workspaceRoot 内部。
     this.#toolContextProvider = options.toolContextProvider;
     this.#eventPump = options.eventPump;
-    this.#resources = Object.freeze([...resources]);
+    this.#pendingResourceCloses = new Set([...resources].reverse());
   }
 
   get history(): readonly ChatMessage[] {
@@ -270,9 +271,6 @@ export class AgentRunner {
   // 普通用户回合入口；显式 idempotencyKey、claimToken 与 signal 先于任何模型/工具副作用校验。
   async run(prompt: string, options: RunOptions = {}): Promise<RunResult> {
     this.#ensureOpen();
-    if (this.#closed) {
-      throw new AgentRunError("AgentRunner is closed");
-    }
     if (this.#running) {
       throw new AgentRunError("AgentRunner is already running");
     }
@@ -668,7 +666,7 @@ export class AgentRunner {
     });
   }
 
-  // 重复关闭是幂等操作；正在关闭时拒绝并发调用，防止资源释放顺序错乱。
+  // 停止接收新回合后逆序释放；再次 close 只重试还没关闭成功的对象。
   async close(): Promise<void> {
     if (this.#closed) {
       return;
@@ -676,12 +674,17 @@ export class AgentRunner {
     if (this.#closing) {
       throw new AgentRunError("AgentRunner close is already in progress");
     }
+    if (this.#running) {
+      throw new AgentRunError("AgentRunner cannot close while a turn is running");
+    }
+    this.#closeRequested = true;
     this.#closing = true;
     const failures: unknown[] = [];
     try {
-      for (const resource of [...this.#resources].reverse()) {
+      for (const resource of this.#pendingResourceCloses) {
         try {
           await resource.close();
+          this.#pendingResourceCloses.delete(resource);
         } catch (error) {
           failures.push(error);
         }
@@ -761,9 +764,9 @@ export class AgentRunner {
     return undefined;
   }
 
-  // 关闭或正在关闭的 Runner 都不可继续执行回合；状态错误显式抛出而不是静默降级。
+  // 关闭开始后即停止接收新回合，即使资源释放失败也不能继续执行。
   #ensureOpen(): void {
-    if (this.#closed || this.#closing) {
+    if (this.#closeRequested) {
       throw new AgentRunError("AgentRunner is closed");
     }
   }

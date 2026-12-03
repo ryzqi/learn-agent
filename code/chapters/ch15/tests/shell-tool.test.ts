@@ -23,35 +23,44 @@ async function execute(result: ConstructorParameters<typeof FakeCommandRunner>[0
   );
 }
 
+// 真实适配器使用 Windows 自带的 powershell.exe；替身测试仍在所有平台运行。
+const windowsTest = test.runIf(process.platform === "win32");
+
 describe("shell tool", () => {
-  test("the real runner uses the requested cwd and captures both UTF-8 streams", async () => {
-    const workspace = await mkdtemp(join(tmpdir(), "agent-tutorial-ch01-"));
-    try {
+  windowsTest(
+    "the real runner uses the requested cwd and captures both UTF-8 streams",
+    async () => {
+      const workspace = await mkdtemp(join(tmpdir(), "agent-tutorial-ch01-"));
+      try {
+        const result = await new PowerShellRunner().run(
+          "Write-Output (Get-Location).Path; Write-Output '中文'; [Console]::Error.WriteLine('错误')",
+          workspace,
+        );
+
+        expect(result.exitCode).toBe(0);
+        expect(result.timedOut).toBe(false);
+        expect(result.output).toContain(workspace);
+        expect(result.output).toContain("中文");
+        expect(result.output).toContain("错误");
+      } finally {
+        await rm(workspace, { recursive: true, force: true });
+      }
+    },
+  );
+
+  windowsTest(
+    "the real runner terminates a timed-out process and returns partial output",
+    async () => {
       const result = await new PowerShellRunner().run(
-        "Write-Output (Get-Location).Path; Write-Output '中文'; [Console]::Error.WriteLine('错误')",
-        workspace,
+        "Write-Output 'started'; Start-Sleep -Seconds 5",
+        process.cwd(),
+        100,
       );
 
-      expect(result.exitCode).toBe(0);
-      expect(result.timedOut).toBe(false);
-      expect(result.output).toContain(workspace);
-      expect(result.output).toContain("中文");
-      expect(result.output).toContain("错误");
-    } finally {
-      await rm(workspace, { recursive: true, force: true });
-    }
-  });
-
-  test("the real runner terminates a timed-out process and returns partial output", async () => {
-    const result = await new PowerShellRunner().run(
-      "Write-Output 'started'; Start-Sleep -Seconds 5",
-      process.cwd(),
-      100,
-    );
-
-    expect(result.timedOut).toBe(true);
-    expect(result.exitCode).not.toBe(0);
-  });
+      expect(result.timedOut).toBe(true);
+      expect(result.exitCode).not.toBe(0);
+    },
+  );
 
   test("reports timeout and preserves the captured output", async () => {
     await expect(
@@ -99,7 +108,7 @@ describe("shell tool", () => {
     });
   });
 
-  test("truncates real output at the configured character limit", async () => {
+  windowsTest("truncates real output at the configured character limit", async () => {
     const result = await new PowerShellRunner({ outputLimit: 5 }).run(
       "Write-Output '123456789'",
       process.cwd(),

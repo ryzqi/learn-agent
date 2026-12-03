@@ -286,6 +286,8 @@ export class JobSupervisor {
   readonly #eventIdGenerator: () => string;
   // 运行中作业 id 到控制句柄的映射；终态或失败后删除。
   readonly #jobControls = new Map<string, JobControl>();
+  // 先占容量，再等待落盘；关闭或 waitIdle 也必须等待这段接纳窗口。
+  readonly #admissions = new Set<Promise<string>>();
   // 所有被追踪的 worker Promise；close 时等待它们全部 settle。
   readonly #managedTasks = new Set<Promise<unknown>>();
   // 受管理的长期协程的 AbortController，close 时统一中止。
@@ -346,7 +348,7 @@ export class JobSupervisor {
 
   // 是否存在尚未收束的后台作业；Loop 据此决定是否等待事件。
   get hasPendingWork(): boolean {
-    return this.#jobControls.size > 0;
+    return this.#admissions.size > 0 || this.#jobControls.size > 0;
   }
 
   // 等待构造期恢复完成；恢复完成后持久化状态才可用于查询和提交。
@@ -382,21 +384,51 @@ export class JobSupervisor {
     if (this.#closed) {
       throw new BackgroundClosedError("JobSupervisor is closed");
     }
-    if (this.#jobControls.size >= this.#capacity) {
+    if (this.#admissions.size + this.#jobControls.size >= this.#capacity) {
       throw new BackgroundCapacityError(`Background job capacity ${this.#capacity} is full`);
     }
     const jobId = nextId(this.#idGenerator, "background job");
+    const admission = Promise.resolve().then(() =>
+      this.#admit(jobId, input, () => this.#admissions.delete(admission)),
+    );
+    this.#admissions.add(admission);
+    try {
+      return await admission;
+    } finally {
+      this.#admissions.delete(admission);
+    }
+  }
+
+  async #admit(
+    jobId: string,
+    input: {
+      readonly sourceToolCallId: string;
+      readonly toolName: string;
+      readonly operation: BackgroundOperation;
+    },
+    releaseAdmission: () => void,
+  ): Promise<string> {
     await this.#store.createRunning({
       jobId,
       sourceToolCallId: input.sourceToolCallId,
       toolName: input.toolName,
     });
+    if (this.#closed) {
+      // 已落盘的作业要有终态；不能在 close 已取消其余 worker 后再启动一个。
+      await this.#finish(
+        jobId,
+        BackgroundJobStatus.CANCELLED,
+        toolError("background_cancelled", "Supervisor closed before the job started"),
+      );
+      throw new BackgroundClosedError("JobSupervisor closed before the job started");
+    }
     let cancel: () => void = () => undefined;
     const cancelled = new Promise<never>((_resolve, reject) => {
       cancel = () => reject(new CancellationSignalError("background job cancelled"));
     });
     const task = this.#track(this.#runJob(jobId, input.operation, cancelled));
     this.#jobControls.set(jobId, { task, cancel });
+    releaseAdmission();
     return jobId;
   }
 
@@ -424,7 +456,8 @@ export class JobSupervisor {
   // 等待当前所有后台作业收束，用于测试或资源关闭前的同步点。
   async waitIdle(): Promise<void> {
     await this.#ready;
-    while (this.#jobControls.size > 0) {
+    while (this.hasPendingWork) {
+      await Promise.allSettled([...this.#admissions]);
       await Promise.all([...this.#jobControls.values()].map((control) => control.task));
     }
   }
@@ -433,7 +466,7 @@ export class JobSupervisor {
   async close(): Promise<void> {
     // 关闭先停止新提交并取消仍在运行的作业，再等待其收束。
     await this.#ready;
-    if (this.#closed && this.#managedTasks.size === 0) {
+    if (this.#closed && this.#managedTasks.size === 0 && this.#admissions.size === 0) {
       return;
     }
     this.#closed = true;
@@ -443,7 +476,7 @@ export class JobSupervisor {
     for (const controller of this.#managedControllers.values()) {
       controller.abort();
     }
-    const settled = Promise.allSettled([...this.#managedTasks]);
+    const settled = Promise.allSettled([...this.#admissions, ...this.#managedTasks]);
     await withTimeout(
       settled,
       this.#closeTimeoutMs,
@@ -505,7 +538,10 @@ export class JobSupervisor {
     cancelled: Promise<never>,
   ): Promise<void> {
     const controller = new AbortController();
-    const execution = this.#executor.execute(operation, controller.signal);
+    // 把自定义 executor 的同步抛错也交给下面的失败处理。
+    const execution = Promise.resolve().then(() =>
+      this.#executor.execute(operation, controller.signal),
+    );
     // Executor 可能在取消后仍有收尾逻辑；始终等待它结束，避免 close 返回时残留 worker。
     const timeoutHandle = timeout(this.#timeoutMs);
     try {

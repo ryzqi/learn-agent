@@ -15,6 +15,30 @@ import type { McpConnection, McpConnectionFactory, McpServerSpec } from "../feat
 const CLIENT_INFO = Object.freeze({ name: "agent-tutorial", version: "0.1.0" });
 // 请求超时后短暂观察子进程状态，用于区分纯超时与 transport 已退出。
 const TRANSPORT_EXIT_GRACE_MS = 100;
+export const MCP_DISCOVERY_MAX_PAGES = 32;
+
+// 只在成功读到末页后返回工具集合。重复游标或超页数都不交付半张目录。
+export async function collectMcpToolPages<T>(
+  fetchPage: (cursor: string | undefined) => Promise<{
+    readonly tools: readonly T[];
+    readonly nextCursor?: string | undefined;
+  }>,
+): Promise<readonly T[]> {
+  const tools: T[] = [];
+  const seenCursors = new Set<string>();
+  let cursor: string | undefined;
+  for (let page = 0; page < MCP_DISCOVERY_MAX_PAGES; page += 1) {
+    const result = await fetchPage(cursor);
+    for (const tool of result.tools) tools.push(tool);
+    cursor = result.nextCursor;
+    if (cursor === undefined) return Object.freeze(tools);
+    if (seenCursors.has(cursor)) {
+      throw new McpTransportError("MCP tools/list repeated a pagination cursor");
+    }
+    seenCursors.add(cursor);
+  }
+  throw new McpTransportError("MCP tools/list exceeded the discovery page limit");
+}
 
 // stdio 工厂仅在连接成功后交付实例；初始化失败时先关闭子进程相关资源。
 export class StdioMcpConnectionFactory implements McpConnectionFactory {
@@ -103,35 +127,29 @@ class StdioMcpConnection implements McpConnection {
   async listTools(
     options: { readonly signal?: AbortSignal } = {},
   ): Promise<readonly McpPublishedTool[]> {
-    return await this.#enqueue(async () => {
-      const tools: McpPublishedTool[] = [];
-      let cursor: string | undefined;
-      const seenCursors = new Set<string>();
-      while (true) {
-        const result = await this.#client.listTools(
-          cursor === undefined ? undefined : { cursor },
-          requestOptions(this.#spec.startupTimeoutSeconds, options.signal),
-        );
-        for (const tool of result.tools) {
-          if (!isRecord(tool.inputSchema)) {
-            throw new McpContractError("MCP tools/list returned a non-object input schema");
-          }
-          tools.push(
-            new McpPublishedTool({
-              name: tool.name,
-              ...(tool.description === undefined ? {} : { description: tool.description }),
-              inputSchema: tool.inputSchema,
-            }),
+    return await this.#enqueue(
+      async () =>
+        await collectMcpToolPages(async (cursor) => {
+          const result = await this.#client.listTools(
+            cursor === undefined ? undefined : { cursor },
+            requestOptions(this.#spec.startupTimeoutSeconds, options.signal),
           );
-        }
-        cursor = result.nextCursor;
-        if (cursor === undefined) return Object.freeze(tools);
-        if (seenCursors.has(cursor)) {
-          throw new McpTransportError("MCP tools/list repeated a pagination cursor");
-        }
-        seenCursors.add(cursor);
-      }
-    }, options.signal);
+          return {
+            nextCursor: result.nextCursor,
+            tools: result.tools.map((tool) => {
+              if (!isRecord(tool.inputSchema)) {
+                throw new McpContractError("MCP tools/list returned a non-object input schema");
+              }
+              return new McpPublishedTool({
+                name: tool.name,
+                ...(tool.description === undefined ? {} : { description: tool.description }),
+                inputSchema: tool.inputSchema,
+              });
+            }),
+          };
+        }),
+      options.signal,
+    );
   }
 
   // 调用远程工具，只把通过契约校验的 content、structuredContent 和 isError 交回上层。

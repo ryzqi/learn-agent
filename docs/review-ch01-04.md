@@ -14,3 +14,10 @@
 - OpenAI：[Migrate to the Responses API](https://developers.openai.com/api/docs/guides/migrate-to-responses)；[Function calling](https://developers.openai.com/api/docs/guides/function-calling)。
 - Anthropic：[Claude Code 权限](https://code.claude.com/docs/en/permissions)；[Claude Code Hooks](https://code.claude.com/docs/en/hooks)。
 - 运行环境以仓库 [依赖锁文件](../code/package-lock.json)为准：OpenAI SDK 要求现代 Node，锁定的 Vite 与其他开发依赖进一步约束了可用的小版本。
+
+## 正文复核后的修订
+
+- 第 1 章将正常分支与截断、空结果、轮次用尽分开叙述，合并重复的 Agent 概念小结；修正把观察空间等同于永久记忆的读法。演示现在会检测模型请求中的用户消息和工具定义，核对成功与拒绝的确切结果及实际执行次数。
+- 第 2 章区分五轮人读数据示例和模型可以单轮发出多个调用的事实，分别说明参数、文件系统与权限边界。新增可执行案例，打印文件工具的实测结果并读回临时文件。
+- 第 3 章把候选规则、合并和人工审批区分为三个阶段。新增工作区内获批与外部目标拒绝的双案例，核验审计来源、回填消息以及有没有实际落盘。
+- 第 4 章明确 Post 的执行时机、Stop 仅允许一次额外请求以及异常后副作用不明的重试风险。新增回调轨迹程序，打印实际取到的原始值、改写值与事件顺序。

@@ -1,6 +1,6 @@
 # Agent 架构实操
 
-一套从零搭建生产级 AI Agent Harness 的 20 章中文教程。
+一套用 TypeScript 从零实现 AI Agent Harness 的 20 章中文教程。**Harness 是包在模型外面的运行程序**：它负责执行工具、判断权限、记录状态，并在出错时决定能否继续。
 
 [在线阅读与分步演示](https://ryzqi.github.io/learn-agent/) · [从第 1 章开始](https://ryzqi.github.io/learn-agent/ch01.html) · [逐章更新审查](./docs/review.md)
 
@@ -98,7 +98,7 @@ code/
 
 - Windows 11 示例命令统一使用 PowerShell。
 - 建议使用 Node.js 24 LTS；若使用 Node.js 22，请选 22.13.0 或更高的 22.x 版本。旧版 Node.js 20 不满足当前锁定的 SDK 和测试依赖要求。
-- 第 18 章等涉及 Worktree 的本地练习需要 Git。真实 Windows PowerShell 工具和离线替身是不同的入口。
+- 第 18 章等涉及 Worktree 的本地练习需要 Git。真实 Windows PowerShell 工具和离线替身是不同的入口。Linux/macOS 仍可跑各章离线实验；测试套件会标出仅在 Windows 执行的 3 个 PowerShell 集成测试。
 - 在 `code/` 中安装依赖：
 
 ```powershell
@@ -108,14 +108,14 @@ npm ci
 
 ### 2. 先看演示，再跑离线实验
 
-每章的原文、完整代码和排错都保留。第一次读，建议先用网页的「下一步」走完一遍，再在 `code/` 运行与它相同的场景：
+第一次学 Agent，可以先用网页的「下一步」看一轮输入、处理和结果；再在 `code/` 目录运行离线实验。正文中的完整推导、实现和排错可以按需要回看：
 
 ```powershell
 npm run demo -- 01
 npm run demo -- 02
 ```
 
-命令最后的两位数是章节号，范围为 `01`–`20`。第 1 章打印调用和回填轨迹；第 2–20 章运行真实 TypeScript 实现上的确定性断言，测试通过后才显示预期观察。离线实验不需要 API Key，不调用真实模型或远端服务。
+命令最后的两位数是章节号，范围为 `01`–`20`。每章先打印 TypeScript 示例的实际运行结果，再运行对应测试，确认状态或产物符合预期。用 `npm run demo -- --all` 可连续验证全部 20 章。离线实验不需要 API Key，不调用真实模型或远端服务；部分实验会在临时目录写文件或运行本地 Git。
 
 ### 3. 配置真实模型（可选）
 
@@ -168,7 +168,7 @@ npm run verify:snapshot-drift
 
 逐章 review 至少运行对应的 `test:chNN` 和 `typecheck`；共享运行时变化后再运行全量测试、lint、format、build 与快照漂移检查。只有直接验证通过，才能把章节标记为“通过”。
 
-当前代码基线已串行验证通过：`npm test` 为 65 个测试文件、429 个测试；`typecheck`、`lint`、`format:check`、`build` 和 `verify:snapshot-drift` 均通过。真实模型 smoke test 需要用户自行配置 `.env`，不属于离线门禁。
+`npm test` 默认只跑第 20 章的累计测试；想验证前面某一章，单独运行 `npm run test:chNN`。全课离线实验验证的是固定场景，不能代替完整测试套件、真实模型试跑或部署环境验收。
 
 ## 推荐阅读方式
 

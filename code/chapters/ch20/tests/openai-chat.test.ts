@@ -204,6 +204,30 @@ describe("OpenAI Chat Completions adapter", () => {
     ).rejects.toThrow(/prompt_tokens/);
   });
 
+  test("does not classify exhausted quota as transient rate limiting", async () => {
+    const quota = new APIError(
+      429,
+      { error: { code: "insufficient_quota" } },
+      undefined,
+      new Headers({ "retry-after": "2" }),
+    );
+    const client: OpenAIClientBoundary = {
+      chat: {
+        completions: {
+          async create() {
+            throw quota;
+          },
+        },
+      },
+    };
+    await expect(
+      new OpenAIChatModel(settings, client).complete({
+        messages: [userMessage("hi")],
+        tools: [],
+      }),
+    ).rejects.toBe(quota);
+  });
+
   test("normalizes only typed recovery errors from stable OpenAI status fields", async () => {
     const cases = [
       {

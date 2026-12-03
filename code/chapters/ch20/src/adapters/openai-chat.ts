@@ -120,6 +120,10 @@ function mapApiStatusError(error: unknown): Error | undefined {
   const errorCode = structuredErrorIdentifier(body);
   const requestId = nonEmptyText(error.requestID);
   if (status === 429) {
+    // 额度耗尽不属于瞬时限速；保留原始错误，恢复层不会退避、重试或切换模型。
+    if (errorCode === "insufficient_quota") {
+      return undefined;
+    }
     const retryAfter = retryAfterValue(error.headers);
     return new ModelRateLimitError("OpenAI request was rate limited", {
       statusCode: status,

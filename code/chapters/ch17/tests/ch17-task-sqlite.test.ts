@@ -1,8 +1,7 @@
 import { spawn } from "node:child_process";
 import { link, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { createRequire } from "node:module";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, test } from "vitest";
@@ -23,13 +22,12 @@ const TOKENS = [
   "00000000-0000-4000-8000-000000001712",
   "00000000-0000-4000-8000-000000001713",
 ] as const;
-const require = createRequire(import.meta.url);
+const tsxModule = import.meta.resolve("tsx");
 
 function claimInSpawnedProcess(workspace: string, owner: string): Promise<string | undefined> {
-  const tsxCli = join(dirname(require.resolve("tsx")), "cli.mjs");
   const program = fileURLToPath(new URL("./fixtures/ch17-claim-child.ts", import.meta.url));
   return new Promise((resolveResult, rejectResult) => {
-    const child = spawn(process.execPath, [tsxCli, program, workspace, owner], {
+    const child = spawn(process.execPath, ["--import", tsxModule, program, workspace, owner], {
       cwd: fileURLToPath(new URL("../", import.meta.url)),
       stdio: ["ignore", "pipe", "pipe"],
     });

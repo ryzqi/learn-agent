@@ -15,6 +15,7 @@ import { ToolRegistry, toolSuccess, toolError } from "../src/core/tools.js";
 import { createShellTool } from "../src/features/builtin-tools.js";
 import {
   BackgroundCapacityError,
+  BackgroundClosedError,
   BackgroundDispatcher,
   BackgroundJobEvent,
   BackgroundJobStatus,
@@ -335,6 +336,63 @@ describe("chapter 13 background runtime", () => {
       await supervisor.waitIdle();
       await supervisor.close();
     } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  test("reserves capacity while persisting and closes without starting a late worker", async () => {
+    const root = await workspace();
+    let enter = () => {};
+    let release = () => {};
+    const entered = new Promise<void>((resolve) => {
+      enter = resolve;
+    });
+    const persist = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    class PausedStore extends JsonBackgroundJobStore {
+      override async createRunning(input: Parameters<JsonBackgroundJobStore["createRunning"]>[0]) {
+        enter();
+        await persist;
+        return await super.createRunning(input);
+      }
+    }
+    const store = new PausedStore(root);
+    const inbox = new EventInbox();
+    const supervisor = new JobSupervisor({ store, inbox, capacity: 1 });
+    let calls = 0;
+    const submit = (sourceToolCallId: string) =>
+      supervisor.submit({
+        sourceToolCallId,
+        toolName: "shell",
+        operation: async () => {
+          calls += 1;
+          return toolSuccess("completed");
+        },
+      });
+    try {
+      const first = submit("first");
+      const firstRejected = expect(first).rejects.toBeInstanceOf(BackgroundClosedError);
+      await entered;
+      expect(supervisor.hasPendingWork).toBe(true);
+      await expect(submit("second")).rejects.toBeInstanceOf(BackgroundCapacityError);
+      const closing = supervisor.close();
+      // close 先停止接纳；之后才放行故意卡在 createRunning 的提交。
+      await expect(submit("third")).rejects.toBeInstanceOf(BackgroundClosedError);
+      release();
+      await firstRejected;
+      await closing;
+      expect(calls).toBe(0);
+      expect(supervisor.hasPendingWork).toBe(false);
+      expect((await store.listJobs()).map((job) => job.status)).toEqual([
+        BackgroundJobStatus.CANCELLED,
+      ]);
+      expect(inbox.drain().map((event) => event.toPayload())).toEqual([
+        expect.objectContaining({ status: "cancelled", source_tool_call_id: "first" }),
+      ]);
+    } finally {
+      release();
+      await supervisor.close();
       await rm(root, { recursive: true, force: true });
     }
   });

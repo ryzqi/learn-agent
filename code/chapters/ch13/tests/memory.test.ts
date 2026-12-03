@@ -1,18 +1,18 @@
 import {
-  chmod,
   mkdir,
   mkdtemp,
   readFile,
   readdir,
+  rename,
   rm,
   symlink,
   utimes,
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { assistantMessage, userMessage } from "../src/core/messages.js";
 import type { ChatMessage } from "../src/core/messages.js";
@@ -30,6 +30,14 @@ import type {
 } from "../src/features/memory.js";
 import { ScriptedModelClient } from "./fakes.js";
 
+// POSIX 可以替换目录中只读的文件；以一次明确的 I/O 失败测试回滚，不依赖 chmod。
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const fs = await importOriginal<typeof import("node:fs/promises")>();
+  return { ...fs, rename: vi.fn(fs.rename) };
+});
+
+const realRename = (await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises"))
+  .rename;
 const workspaces: string[] = [];
 
 afterEach(async () => {
@@ -189,11 +197,15 @@ describe("MemoryRecord and MemoryStore", () => {
     const beforeIndex = await readFile(join(memoryRoot, "MEMORY.md"));
     const beforeFiles = await readdir(memoryRoot);
 
-    await chmod(manifestPath, 0o444);
+    vi.mocked(rename).mockImplementation(async (from, to) => {
+      if (basename(String(to)) === "manifest.json")
+        throw new Error("simulated manifest rename failure");
+      await realRename(from, to);
+    });
     try {
       await expect(store.add(record("second", "Second fact", "second body"))).rejects.toThrow();
     } finally {
-      await chmod(manifestPath, 0o666);
+      vi.mocked(rename).mockImplementation(realRename);
     }
 
     expect(await readFile(manifestPath)).toEqual(beforeManifest);

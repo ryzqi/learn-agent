@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 
 import { existsSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
-import { createRequire } from "node:module";
 import { stdin, stderr, stdout } from "node:process";
 import { fileURLToPath } from "node:url";
 
@@ -36,8 +35,6 @@ import { RecoveryConfig } from "./features/recovery.js";
 import { WorkStealingRuntime } from "./features/work-stealing.js";
 import { WorktreeRuntime } from "./features/worktrees.js";
 import { McpRuntime, McpServerSpec, McpToolPolicy } from "./features/mcp-tools.js";
-
-const require = createRequire(import.meta.url);
 
 // CLI 是真实运行入口：负责参数解析、环境读取、模型与持久化资源装配，以及用户审批/审计边界。
 class TerminalApprovalProvider implements ApprovalProvider {
@@ -278,9 +275,8 @@ function createMcpRuntime(): McpRuntime {
   const useSourceServer = existsSync(sourceServerScript);
   const serverScript = useSourceServer ? sourceServerScript : builtServerScript;
   // 开发态用 tsx 直接运行 demo.ts，构建后回退到 demo.js，保证源码和产物都可执行。
-  const tsxCli = join(dirname(require.resolve("tsx")), "cli.mjs");
   const serverCommand = process.execPath;
-  const serverPrefix = useSourceServer ? [tsxCli] : [];
+  const serverPrefix = useSourceServer ? ["--import", import.meta.resolve("tsx")] : [];
   // 两个 demo server 共用同一组 policy，但 alias 不同，验证同名远程工具经 alias 隔离后不冲突。
   const servers: readonly (readonly [string, string])[] = [
     ["demo_alpha", "alpha"],
