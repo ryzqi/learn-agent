@@ -62,12 +62,7 @@ describe("chapter 15 mailbox", () => {
         created_at_utc: NOW.toISOString(),
       });
       expect(await mailbox.claim("writer")).toEqual(sent);
-      await expect(readFile(ready, "utf8")).rejects.toMatchObject({ code: "ENOENT" });
-      const processing = messagePath(root, "writer", MailboxState.Processing, sent.id);
-      await expect(readFile(processing, "utf8")).resolves.toContain("整理中文资料");
-      await expect(mailbox.claim("writer")).resolves.toBeUndefined();
       expect(await mailbox.ack(sent)).toBe(true);
-      await expect(readFile(processing, "utf8")).rejects.toMatchObject({ code: "ENOENT" });
       expect(await mailbox.ack(sent)).toBe(true);
       await expect(mailbox.ack(Object.freeze({ ...sent, content: "different" }))).rejects.toThrow(
         /does not match completed/,

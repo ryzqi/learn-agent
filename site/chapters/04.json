@@ -1,87 +1,30 @@
 {
   "title": "Hook 解耦",
-  "intro": "用一个返回 42 的小工具走完整条生命周期，看懂 Hook 在哪里补上下文、改结果，又为什么不能取代审批。",
-  "actors": {
-    "runner": "运行时",
-    "hook": "Hook",
-    "policy": "权限策略",
-    "tool": "工具",
-    "model": "模型"
-  },
-  "flow": [
-    [
-      "hook",
-      "model",
-      "Hook → 模型"
-    ],
-    [
-      "runner",
-      "hook",
-      "运行时 → Hook"
-    ],
-    [
-      "runner",
-      "policy",
-      "运行时 → 权限策略"
-    ],
-    [
-      "tool",
-      "hook",
-      "工具 → Hook"
-    ],
-    [
-      "runner",
-      "model",
-      "运行时 → 模型"
-    ],
-    [
-      "runner",
-      "hook",
-      "运行时 → Hook"
-    ]
-  ],
+  "intro": "跟一轮工具调用认识四个 Hook，观察参数改写、权限检查、结果回填和结束处理的先后顺序。",
   "steps": [
     [
-      "提交用户输入",
-      "UserPromptSubmit 在第一次请求模型前加入固定上下文，实验断言第一轮确实带上它。",
-      "user · hook context"
+      "收到输入",
+      "在用户输入提交时补充本轮需要的上下文。",
+      "UserPromptSubmit"
     ],
     [
-      "工具执行之前",
-      "PreToolUse 收到已初步校验的 work(value: 42)，给出允许建议。",
-      "pre · call-1"
+      "执行之前",
+      "调用准备完成后可以拦截或改写参数。改写后的调用仍需校验和权限检查。",
+      "PreToolUse"
     ],
     [
-      "统一裁决",
-      "权限策略在建议之后做裁决。只有获准，handler 才能运行。",
-      "permission"
+      "产生结果",
+      "工具返回后，Hook 可以改写交给模型的结果。回填时仍用原来的工具调用 ID。",
+      "PostToolUse"
     ],
     [
-      "处理真实结果",
-      "handler 先返回 42，PostToolUse 看到 42，再生成改写后的结果。",
-      "handler → post · 42 → rewritten"
-    ],
-    [
-      "按原编号回填",
-      "第二轮模型请求看到新的内容，但仍是同一个工具调用编号。",
-      "call-1 → rewritten"
-    ],
-    [
-      "最终文本后收尾",
-      "运行时取得最终文本、准备结束时触发 Stop，本次没有追加轮次。",
-      "stop"
+      "准备结束",
+      "结束路径触发 Stop，各扩展点有自己的输入与返回值。",
+      "Stop"
     ]
   ],
   "quiz": [
-    "Post 收到了结果，能用它阻止工具已经完成的写入吗？",
-    "不能。Post 发生在执行之后；要防止副作用，应在执行前经过 Pre 和权限策略。"
-  ],
-  "lab": {
-    "test": "chapters/ch04/tests/ch04-hooks.test.ts",
-    "filter": "runs UserPrompt, Pre, permission, handler, Post, and Stop in fixed order",
-    "observe": [
-      "记录顺序为 user → pre → permission → handler → post → stop。",
-      "Post 看到 42，第二轮模型收到 call-1 对应的 rewritten。"
-    ]
-  }
+    "要拦截尚未执行的工具调用，应挂在哪个事件？",
+    "PreToolUse。PostToolUse 可以观察已经产生的结果。"
+  ]
 }

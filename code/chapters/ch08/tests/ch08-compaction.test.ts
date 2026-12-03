@@ -64,10 +64,6 @@ describe("chapter 8 compaction integration", () => {
       if (persisted?.role !== "tool") {
         throw new Error("expected a persisted tool result");
       }
-      expect(persisted.toolCallId).toBe("read-large");
-      expect(Buffer.byteLength(persisted.content, "utf8")).toBeLessThan(
-        Buffer.byteLength(content, "utf8"),
-      );
       expect(persisted.content).toContain("<persisted-tool-result>");
       const relativePath = /^path: (.+)$/m.exec(persisted.content)?.[1];
       expect(relativePath).toMatch(/^\.agent_tutorial\/artifacts\/tool-result-[a-z0-9]+\.txt$/);

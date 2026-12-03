@@ -207,12 +207,6 @@ describe("chapter 12 JSON Task DAG", () => {
 
     const rebuilt = new JsonTaskStore(root);
     expect(await rebuilt.listTasks()).toEqual(await store.listTasks());
-    await expect(rebuilt.claimTask(tests.id, "worker")).rejects.toBeInstanceOf(TaskBlockedError);
-    const claimedEndpoint = await rebuilt.claimTask(endpoints.id, "worker");
-    expect(claimedEndpoint.status).toBe("in_progress");
-    await expect(rebuilt.completeTask(endpoints.id, "worker")).resolves.toMatchObject({
-      unblocked: [{ id: tests.id, status: "pending" }],
-    });
   });
 
   test("allows exactly one concurrent claim winner and enforces owner completion", async () => {

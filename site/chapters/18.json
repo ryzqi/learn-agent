@@ -1,66 +1,30 @@
 {
   "title": "Git Worktree 隔离",
-  "intro": "让模型在一条回复里先认领再写文件，看看 result.txt 最后在哪个目录。",
-  "actors": {
-    "model": "模型",
-    "loop": "循环",
-    "main": "主工作区",
-    "tree": "任务目录"
-  },
-  "flow": [
-    [
-      "model",
-      "loop",
-      "模型 → 循环"
-    ],
-    [
-      "loop",
-      "main",
-      "循环 → 主工作区"
-    ],
-    [
-      "loop",
-      "tree",
-      "循环 → 任务目录"
-    ],
-    [
-      "loop",
-      "model",
-      "循环 → 模型"
-    ]
-  ],
+  "intro": "跟踪同一轮里的认领与写入，观察工具如何切换到任务的 Worktree，以及清理前要检查什么。",
   "steps": [
     [
-      "一条回复，两项调用",
-      "模型先请求认领任务，再请求写入 result.txt。两项调用的 ID 分别为 claim 和 write。",
-      "claim_task → write_file"
+      "先预留",
+      "持久化预留记录，再调用 Git 创建 Worktree。",
+      "reserve → git worktree"
     ],
     [
-      "主工作区完成认领",
-      "第一次解析目录时任务尚未进入执行作用域，所以认领工具在主工作区运行。",
-      "claim → claimed"
+      "绑定任务",
+      "任务、认领和 Worktree 各有状态，运行时据此确定控制权。",
+      "task binding + claim"
     ],
     [
-      "重新解析后才写入",
-      "第二项调用前重新取工作区，在任务目录写入 isolated；主工作区没有同名文件。",
-      "result.txt = isolated"
+      "逐次解析目录",
+      "文件和 shell 工具根据当前认领解析工作目录，认领失效时失败。",
+      "resolve cwd per tool"
     ],
     [
-      "原调用编号不变",
-      "下次模型请求依次收到 claimed 与 written。路径变了，回填协议没变。",
-      "claim = claimed · write = written"
+      "保护未合并成果",
+      "发现需处理的改动时，让清理停在人工复核状态。",
+      "needs_review"
     ]
   ],
-  "lab": {
-    "test": "chapters/ch18/tests/ch18-loop-workspace.test.ts",
-    "filter": "same reply claim then write resolves the new workspace before the second tool",
-    "observe": [
-      "测试不调用 Git，用临时目录与解析器替身验证真实循环。",
-      "result.txt 只存在于任务目录，两个工具结果仍按原 ID 回填。"
-    ]
-  },
   "quiz": [
-    "为什么不能在模型回复开始时只解析一次目录？",
-    "认领会改变当前任务的执行上下文，下一项工具开始前必须重新解析。"
+    "任务认领失效后可以回退到主工作区吗？",
+    "认领失效会拒绝工具调用，避免把任务的文件误写到主工作区。"
   ]
 }

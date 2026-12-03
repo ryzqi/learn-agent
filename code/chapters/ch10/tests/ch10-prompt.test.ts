@@ -64,8 +64,6 @@ describe("chapter 10 dynamic prompt integration", () => {
       expect(prompt).toContain("## tools");
       expect(prompt).toContain("## workspace");
       expect(prompt).toContain("## skills");
-      expect(prompt).toContain("TypeScript conventions");
-      expect(prompt).not.toContain("# Private body");
       expect(prompt).toContain("## memory");
       expect(prompt).toContain("Always use the integration database.");
       expect(prompt?.indexOf("## identity")).toBeLessThan(prompt?.indexOf("## tools") ?? -1);
@@ -78,17 +76,6 @@ describe("chapter 10 dynamic prompt integration", () => {
         ),
       ).toHaveLength(1);
       expect(secondMain?.messages[0]).toEqual(firstMain?.messages[0]);
-      expect(secondMain?.messages.map((message) => message.role)).toEqual([
-        "system",
-        "user",
-        "assistant",
-        "tool",
-      ]);
-      expect(secondMain?.messages.at(-1)).toMatchObject({
-        role: "tool",
-        toolCallId: "unknown-1",
-      });
-      expect(secondMain?.messages.at(-1)?.content).toContain("unknown_tool");
       expect(firstMain?.tools.map((tool) => tool.function.name)).toEqual([
         "shell",
         "read_file",

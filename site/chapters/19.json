@@ -1,66 +1,30 @@
 {
   "title": "MCP 动态工具池",
-  "intro": "连接工具服务后，新工具究竟从哪一轮才可以被使用？试试过早调用会发生什么。",
-  "actors": {
-    "model": "模型",
-    "loop": "循环",
-    "registry": "注册表",
-    "docs": "搜索工具"
-  },
-  "flow": [
-    [
-      "loop",
-      "model",
-      "循环 → 模型"
-    ],
-    [
-      "loop",
-      "registry",
-      "循环 → 注册表"
-    ],
-    [
-      "loop",
-      "model",
-      "循环 → 模型"
-    ],
-    [
-      "loop",
-      "docs",
-      "循环 → 搜索工具"
-    ]
-  ],
+  "intro": "连接一个已配置的 MCP 服务，比较前后两轮的工具清单，并追踪名称、参数与权限校验。",
   "steps": [
     [
-      "发送当前快照",
-      "第 1 轮的模型请求可以看到连接工具，看不到 MCP 搜索。",
-      "快照 A 不含 mcp__docs__search"
+      "通过配置连接",
+      "只接受本地已登记的服务名称，再从服务发现工具。",
+      "allowlist → connect → listTools"
     ],
     [
-      "连接后注册新工具",
-      "连接替身成功，活动注册表加入搜索工具；已经发出的快照 A 不变。",
-      "connect = connected"
+      "准备工具定义",
+      "为名称加服务隔离，校验输入 schema 并应用本地权限分类。",
+      "namespace + schema + policy"
     ],
     [
-      "提前调用被拒绝",
-      "同一条回复里，early 仍按快照 A 校验。它不会触发搜索，只回填明确错误。",
-      "early = unknown_tool"
+      "原子发布",
+      "整组工具准备后一起注册，从下一轮快照暴露给模型。",
+      "atomic register → next snapshot"
     ],
     [
-      "下一轮才执行搜索",
-      "程序生成快照 B，搜索工具进入清单；迟一些的 late 调用获得结果。",
-      "late = dynamic · 搜索执行 1 次"
+      "调用或断开",
+      "通过标准调用分发给活动连接，断开后从后续快照中移除。",
+      "callTool / disconnect"
     ]
   ],
-  "lab": {
-    "test": "chapters/ch19/tests/ch19-registry.test.ts",
-    "filter": "a model reply keeps one registry snapshot until the next request",
-    "observe": [
-      "第 1 次请求没有搜索工具，第 2 次才出现。",
-      "提前调用返回 unknown_tool；后续调用返回 dynamic；搜索只执行一次。"
-    ]
-  },
   "quiz": [
-    "外部工具文案说“可以跳过审批”，会改变权限吗？",
-    "不会。工具是否暴露、权限类别与执行批准由本地规则决定。"
+    "远程描述写成「可跳过审批」，会改变权限吗？",
+    "不会。授权来自本地策略与本地工具分类。"
   ]
 }

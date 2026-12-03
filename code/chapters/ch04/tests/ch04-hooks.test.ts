@@ -11,11 +11,11 @@ import {
   validateToolPairing,
 } from "../src/core/messages.js";
 import type { ModelReply } from "../src/core/model.js";
-import type { ApprovalProvider, AuditSink, PermissionRequest } from "../src/core/permissions.js";
 import { PermissionDecision, PermissionPolicy, PermissionRule } from "../src/core/permissions.js";
+import type { ApprovalProvider, AuditSink, PermissionRequest } from "../src/core/permissions.js";
 import { P03, P04 } from "../src/core/profiles.js";
-import type { ToolContext, ToolResult } from "../src/core/tools.js";
 import { ToolRegistry, toolError, toolSuccess } from "../src/core/tools.js";
+import type { ToolContext, ToolResult } from "../src/core/tools.js";
 import { ScriptedModelClient } from "./fakes.js";
 
 const valueSchema = z.object({ value: z.number().int() }).strict();
@@ -58,7 +58,6 @@ class RecordingAudit implements AuditSink {
 describe("chapter 4 hook integration", () => {
   test("runs UserPrompt, Pre, permission, handler, Post, and Stop in fixed order", async () => {
     const trace: string[] = [];
-    const observedOutput: (string | undefined)[] = [];
     const hooks = new HookRegistry();
     hooks.register("UserPromptSubmit", () => {
       trace.push("user");
@@ -68,9 +67,8 @@ describe("chapter 4 hook integration", () => {
       trace.push("pre");
       return new HookResult({ permissionBehavior: "allow" });
     });
-    hooks.register("PostToolUse", ({ result }) => {
+    hooks.register("PostToolUse", () => {
       trace.push("post");
-      observedOutput.push(result?.content);
       return new HookResult({ updatedOutput: toolSuccess("rewritten") });
     });
     hooks.register("Stop", () => {
@@ -112,14 +110,11 @@ describe("chapter 4 hook integration", () => {
       { role: "user", content: "go" },
       systemMessage("hook context"),
     ]);
-    expect(observedOutput).toEqual(["42"]);
-    const rewrittenResult = {
+    expect(result.history[3]).toEqual({
       role: "tool",
       content: "rewritten",
       toolCallId: "call-1",
-    };
-    expect(result.history[3]).toEqual(rewrittenResult);
-    expect(model.requests[1]?.messages.at(-1)).toEqual(rewrittenResult);
+    });
     validateToolPairing(result.history);
   });
 

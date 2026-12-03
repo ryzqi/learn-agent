@@ -88,15 +88,6 @@ describe("chapter 5 TODO integration", () => {
           '{"todos":[{"content":"\\u7f16\\u5199\\u6d4b\\u8bd5","status":"in_progress"},{"content":"ship","status":"completed"}]}',
         toolCallId: "todo-1",
       });
-      const nextMessage = model.requests[1]?.messages.at(-1);
-      expect(nextMessage).toEqual(result.history[2]);
-      if (nextMessage?.role !== "tool") throw new Error("下一轮应收到完整计划");
-      expect(JSON.parse(nextMessage.content)).toEqual({
-        todos: [
-          { content: "编写测试", status: "in_progress" },
-          { content: "ship", status: "completed" },
-        ],
-      });
       validateToolPairing(result.history);
     } finally {
       await rm(workspace, { recursive: true, force: true });

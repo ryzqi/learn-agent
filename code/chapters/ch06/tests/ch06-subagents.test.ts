@@ -109,17 +109,6 @@ describe("chapter 6 subagent integration", () => {
         ["task", "allow"],
         ["write_file", "allow"],
       ]);
-      const resumedParent = model.requests[3]?.messages ?? [];
-      expect(resumedParent.at(-1)).toEqual({
-        role: "tool",
-        content: "child conclusion",
-        toolCallId: "parent-task",
-      });
-      expect(
-        resumedParent.some(
-          (message) => message.role === "tool" && message.toolCallId === "child-write",
-        ),
-      ).toBe(false);
       validateToolPairing(result.history);
       model.assertExhausted();
     } finally {

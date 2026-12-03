@@ -1,66 +1,30 @@
 {
   "title": "文件记忆",
-  "intro": "保存数据库约定和发布说明，再让一个新会话只用选中的数据库约定。",
-  "actors": {
-    "first": "原会话",
-    "store": "记忆仓库",
-    "selector": "选择器",
-    "next": "新会话"
-  },
-  "flow": [
-    [
-      "first",
-      "store",
-      "原会话 → 记忆仓库"
-    ],
-    [
-      "store",
-      "selector",
-      "记忆仓库 → 选择器"
-    ],
-    [
-      "selector",
-      "next",
-      "选择器 → 新会话"
-    ],
-    [
-      "store",
-      "next",
-      "记忆仓库 → 新会话"
-    ]
-  ],
+  "intro": "让一个会话保存数据库约定，再观察下一个会话如何选中它，以及哪些文件决定记忆集合。",
   "steps": [
     [
-      "保存两条约定",
-      "原会话结束后提取数据库约定和发布说明，程序校验后将两条记忆提交到工作区。",
-      "project-fact + release-fact"
+      "从历史提取",
+      "从规范历史里提取适合长期保留的知识。",
+      "canonical history → memory"
     ],
     [
-      "先展示目录",
-      "新会话问用哪个数据库；选择器得到两条记忆的名称和描述，没有看到正文。",
-      "目录：名称 + 描述"
+      "写入集合",
+      "manifest.json 确定记忆集合。正文保存在清单引用的文件里，MEMORY.md 由这份集合生成。",
+      "manifest.json → records → MEMORY.md"
     ],
     [
-      "只返回需要的名称",
-      "测试里的选择器固定返回 project-fact；程序验证它确实已登记，再选择正文。",
-      "[\"project-fact\"]"
+      "按需读取",
+      "先选相关记忆的名称，再读有限的正文。",
+      "select names → read bodies"
     ],
     [
-      "只注入相关正文",
-      "主模型看到数据库约定，没有看到发布说明的正文。选中的记忆只出现在本次请求，不改写正式历史。",
-      "Always use the integration database."
+      "整理和提交",
+      "合并旧条目前声明替换来源，再协调提交。",
+      "replace sources → commit"
     ]
   ],
   "quiz": [
-    "选择器看到了发布说明的名称，主模型就一定看得到它的正文吗？",
-    "不会。主模型只接收已经选中并校验过的记忆正文。"
-  ],
-  "lab": {
-    "test": "chapters/ch09/tests/ch09-memory.test.ts",
-    "filter": "extracts in one agent instance",
-    "observe": [
-      "选择器看见 project-fact 和 release-fact 的名称，不看见正文。",
-      "新会话只收到数据库约定的正文；记忆段不写入正式历史。"
-    ]
-  }
+    "把一份格式正确的记忆文件放进目录，但没有登记到 manifest.json，它会被加载吗？",
+    "只加载 manifest.json 登记的记忆。MEMORY.md 也根据清单和对应正文重建。"
+  ]
 }
