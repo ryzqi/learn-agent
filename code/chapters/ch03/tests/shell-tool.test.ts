@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -32,14 +32,16 @@ describe("shell tool", () => {
     async () => {
       const workspace = await mkdtemp(join(tmpdir(), "agent-tutorial-ch01-"));
       try {
+        // 用相对路径读取真实文件验证 cwd，避免 Windows 短路径与长路径的拼写差异。
+        await writeFile(join(workspace, "cwd-marker.txt"), "workspace marker", "utf8");
         const result = await new PowerShellRunner().run(
-          "Write-Output (Get-Location).Path; Write-Output '中文'; [Console]::Error.WriteLine('错误')",
+          "Get-Content -LiteralPath './cwd-marker.txt'; Write-Output '中文'; [Console]::Error.WriteLine('错误')",
           workspace,
         );
 
         expect(result.exitCode).toBe(0);
         expect(result.timedOut).toBe(false);
-        expect(result.output).toContain(workspace);
+        expect(result.output).toContain("workspace marker");
         expect(result.output).toContain("中文");
         expect(result.output).toContain("错误");
       } finally {
